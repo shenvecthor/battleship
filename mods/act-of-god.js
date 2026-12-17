@@ -45,7 +45,7 @@ export default {
       const her = String(info.ship || 'hull').toLowerCase();
       return `Act of God on ${at} — the ${her} was under it. Every sector of her at once; there is nothing left to sink.`;
     }
-    if (info.dud) return `Act of God on ${at} — DUD. Open water. The strike went into the sea and the window has closed; that was the only guess.`;
+    if (info.dud) return `Opening strike at ${at} spent. No hull damage.`;
     return `Act of God on ${at} — the strike landed.`;
   },
 };

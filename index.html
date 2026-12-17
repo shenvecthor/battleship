@@ -112,13 +112,6 @@ body.panels-hidden .panel.hideable{display:none}
 #log li.p{color:#9ff3ea} #log li.e{color:#ffd59a} #log li.h{color:#ff9b7a} #log li.s{color:#ffe36a;font-weight:700} #log li.sys{color:#8fb0ff}
 
 /* ---------- callouts / effects ---------- */
-#callout{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font-weight:950;font-size:clamp(30px,6.5vw,72px);letter-spacing:.14em;
-  pointer-events:none;z-index:40;opacity:0;white-space:nowrap;text-transform:uppercase}
-#callout.show{animation:callout 1.5s cubic-bezier(.2,.8,.2,1) forwards}
-#callout.hit{color:#fff4dc;text-shadow:0 0 10px #ffb060,0 0 28px #ff6a10,0 0 60px #ff3d00}
-#callout.miss{color:#e2f6ff;text-shadow:0 0 12px #7fd4ff,0 0 30px #2a8cff;font-size:clamp(24px,5vw,54px)}
-#callout.info{color:#ffe6b0;text-shadow:0 0 16px #ff9a2a;font-size:clamp(18px,3.6vw,36px)}
-@keyframes callout{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}72%{opacity:1;transform:translate(-50%,-50%) scale(1.02)}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
 /* The signal banner. A kind class sets --bRule, which is all the rules above
    and below it need to take the kind's colour; the stamp across the top is the
    overprint, written only when a call passes one. */
@@ -144,12 +137,6 @@ body.panels-hidden .panel.hideable{display:none}
 #banner.alert,#banner.nuke{--bRule:rgba(255,80,60,.8)}
 #banner.alert .bt,#banner.nuke .bt{color:#ffd7cf;text-shadow:0 0 22px rgba(255,60,40,.95)}
 #banner.alert::before,#banner.alert::after{height:2px}
-/* The terminal payload. Hazard tape top and bottom, because this card sits
-   still on screen while the rocket is on the pad and a still card reads dead. */
-#banner.nuke::before,#banner.nuke::after{height:7px;background:repeating-linear-gradient(115deg,#ffae2a 0 11px,#20090a 11px 22px);
-  background-size:33px 100%;opacity:.9;animation:bannerTape 1.15s linear infinite}
-#banner.nuke .bs{color:#ffcdb8}
-#banner.nuke .stamp{background:#b42b10;background-image:repeating-linear-gradient(115deg,rgba(0,0,0,.3) 0 5px,transparent 5px 11px)}
 #banner.show{animation:banner 2.9s ease forwards}
 #banner.hold{animation:bannerIn .5s ease forwards;top:19%}
 #banner.hold .bt{font-size:clamp(18px,3.4vw,36px)}
@@ -160,8 +147,8 @@ body.panels-hidden .panel.hideable{display:none}
 @keyframes bannerIn{0%{opacity:0}100%{opacity:1}}
 @keyframes bannerTitle{0%{letter-spacing:.62em;opacity:.15}14%{letter-spacing:.2em;opacity:1}100%{letter-spacing:.2em;opacity:1}}
 @keyframes bannerStamp{0%{transform:rotate(-15deg) scale(2.5);opacity:0}52%{opacity:1}100%{transform:rotate(-3.2deg) scale(1);opacity:1}}
-@keyframes bannerTape{to{background-position:33px 0}}
-@keyframes bannerThrob{0%,100%{opacity:1}50%{opacity:.7}}
+
+
 @media (prefers-reduced-motion:reduce){
   #banner.nuke::before,#banner.nuke::after,#banner.nuke.hold .bt,#banner.show .bt{animation:none}
   #banner.show .stamp{animation:bannerStamp .01s linear both}
@@ -1010,7 +997,7 @@ body.offline #modeTag{display:none}
 #result .card{background:linear-gradient(180deg,#07192961,#071523 160px),var(--art) center top/100% auto no-repeat,#071523;width:min(520px,96vw);padding-top:40px}
 #result h2{font-size:60px;text-shadow:0 2px 14px #040918}
 #resDoctrine{color:#fff;text-shadow:0 1px 5px black}
-#banner .bt,#callout,.tc-main{font-family:Signal;font-weight:400;letter-spacing:.07em}
+#banner .bt,.tc-main{font-family:Signal;font-weight:400;letter-spacing:.07em}
 #banner .bt{font-size:clamp(40px,6vw,90px)}
 #banner .bs{font-family:var(--mono);letter-spacing:.1em}
 #loading{background:linear-gradient(#03101bcd,#03101bef),var(--art) center/cover}
@@ -1210,6 +1197,15 @@ body.reduced #banner .bt{animation:none}
 #btnReplay,#endReview{display:inline-flex;gap:10px;align-items:center;justify-content:center;text-transform:uppercase;font:18px/1 Bridge;letter-spacing:.06em;padding:10px 20px;background:linear-gradient(100deg,#083440,#071c2c);border:1px solid #46d5c5;color:#e1fffa}
 #btnReplay svg{color:#58ffe3}
 #btnReplay:hover,#endReview:hover{background:#155252;border-color:#afffff}
+#sinkReplay{position:fixed;z-index:36;top:calc(var(--rail) + var(--margin));right:calc(var(--right) + 2 * var(--margin));display:flex;align-items:center;gap:7px;height:35px;padding:4px 13px 4px 7px;background:#061925f2;color:#e1fffc;border:1px solid #60d4ce93;box-shadow:0 3px 12px #00101c59;cursor:pointer;font:16px/1 Bridge;letter-spacing:.07em;text-transform:uppercase;border-radius:3px 3px 10px 3px}
+#sinkReplay svg{width:22px;color:#69eadc}
+#sinkReplay circle{animation:sinkExpiry 15s linear forwards}
+@keyframes sinkExpiry{to{stroke-dashoffset:100}}
+#sinkReplay:hover,#sinkReplay:focus-visible{color:white;background:#124449;border-color:#98fff7}
+#sinkReplay[hidden],body.lobby #sinkReplay{display:none}
+body.reviewing #sinkReplay{visibility:hidden}
+@media(max-width:1000px),(max-height:570px){#sinkReplay{top:90px;right:10px}}
+@media(prefers-reduced-motion:reduce){#sinkReplay circle{animation:none}}
 #replayStrip{position:fixed;top:0;left:0;right:0;height:clamp(46px,10vh,76px);display:flex;align-items:center;gap:10px;padding:0 clamp(9px,2.4vw,42px);z-index:52;background:linear-gradient(#02080bea,transparent);pointer-events:none}
 #replayStrip button{pointer-events:auto;height:36px}
 #replayStrip .expandView{display:grid;place-items:center;padding:5px 8px}
@@ -1239,6 +1235,41 @@ body.dockOpen #lobby,body.offline #viewFleet,#inspection[hidden]{display:none!im
 #inspection small{font-size:clamp(8px,1vw,11px);color:#cadde1}
 @media(max-width:740px){.dockLinks{justify-content:center;gap:16px}.dockLinks #homeHelp{margin-inline:0}#viewFleet{font-size:15px}#inspection{letter-spacing:.06em}.dockTop strong{letter-spacing:.1em}#inspection button{padding:0 .5em}}
 @media(max-height:570px){.dockRow{margin:0;padding:5px 0;border:0}.dockKeys{position:absolute;right:3vw;top:30%;flex-direction:column}#inspection small{display:none}#resetHull{display:none}.dockBase{padding-bottom:2vh}}
+
+/* One signal per result. Short confirmations stay away from the target. */
+#banner.quick{top:23%;padding:8px 0}
+#banner.quick.show{animation:banner 1.24s ease both}
+#banner.quick .bt{font-size:clamp(23px,4vw,48px);animation:none}
+#banner.quick .bs:empty{display:none}
+#banner.nuke.hold{
+  left:-5vw;right:-5vw;top:33%;padding:clamp(21px,4.3vh,52px) 7vw;
+  background:linear-gradient(90deg,#0b0d0df0,#141514 46%,#0b0d0df0);
+  color:#ffcf24;transform:translateY(-50%) rotate(-3.5deg);
+  box-shadow:0 10px 48px #0008;animation:orderArrival .31s cubic-bezier(.17,.78,.22,1) both;
+}
+#banner.nuke.hold:before,#banner.nuke.hold:after{
+  left:0;right:0;height:clamp(7px,1.6vh,17px);opacity:1;
+  background:linear-gradient(-55deg,#ffcb15 0 25%,#10100e 25% 50%,#ffcb15 50% 75%,#10100e 75%) 0 50% / 68px 100%;
+  animation:tapeRun .78s linear infinite;
+}
+#banner.nuke.hold:after{animation-direction:reverse}
+#banner.nuke.hold .stamp{font:600 clamp(9px,1vw,13px)/1.1 var(--mono);padding:4px 12px;letter-spacing:.23em;margin:0 auto 8px;background:#ffcf24;color:#090d14;transform:none;border:none}
+#banner.nuke.hold .bt{animation:none;font:italic clamp(26px,min(7vw,10vh),103px)/1.06 Signal;letter-spacing:.04em;color:#ffdc51;text-shadow:0 2px #714e00}
+#banner.nuke.hold .bs{font:clamp(10px,1.32vw,17px)/1.26 var(--mono);letter-spacing:.13em;color:#fff6cf}
+@keyframes tapeRun{to{background-position:68px 50%}}
+@keyframes orderArrival{from{opacity:0;transform:translate(-32%,-55%) rotate(-6deg)}to{opacity:1;transform:translate(0,-50%) rotate(-3.5deg)}}
+body.terminal.cine #titleCard{display:none}
+body.cine:not(.terminal) #titleCard{animation:tcIn .36s both,exitCard .32s 1.03s forwards}
+body.cine #titleCard .tc-main{font-size:clamp(16px,min(3.7vw,5.5vh),44px)}
+body.reduced #banner.nuke.hold,body.reduced #banner.nuke.hold:before,body.reduced #banner.nuke.hold:after{animation:none;opacity:1}
+@media(prefers-reduced-motion:reduce){
+ #banner.nuke.hold,#banner.nuke.hold:before,#banner.nuke.hold:after{animation:none;opacity:1}
+}
+@media(max-height:510px){#banner.nuke.hold{top:44%;padding-block:16px}#banner.nuke.hold .stamp{margin-bottom:3px}}
+#titleCard.verdict{--tcA:#7e3f07;--tcB:#ffcf50;--tcInk:#231000}
+#titleCard.verdict .tc-main{font-family:Signal;font-weight:400;letter-spacing:.07em}
+@media(max-width:600px){body.cine #titleCard.verdict .tc-main{font-size:clamp(14px,4.7vw,23px)}}
+
 
 </style>
 </head>
@@ -1407,10 +1438,10 @@ body.dockOpen #lobby,body.offline #viewFleet,#inspection[hidden]{display:none!im
   <input id="quickIn" maxlength="4" placeholder="A1–J10" aria-label="Enter grid coordinate" spellcheck="false">
   <button id="quickGo" class="btn">Place</button>
 </form>
-<div id="callout" aria-hidden="true"></div>
+
 <div id="banner" aria-hidden="true"><div class="stamp" hidden></div><div class="bt"></div><div class="bs"></div></div>
 <div id="cine" aria-hidden="true"><div id="focus"></div><div class="lb top"></div><div class="lb bot"></div><div id="titleCard"><span class="tc-stamp"></span><span class="tc-txt"><b class="tc-main"></b><i class="tc-sub"></i></span></div></div>
-<div id="imp1"></div><div id="imp2"></div>
+<div id="imp1"></div><canvas id="inkStrike" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;opacity:0;z-index:44;pointer-events:none"></canvas><div id="imp2"></div>
 
 <!-- The ordnance bar. Built from the active mod catalogue, so
      nothing here names a mod. Arm one, then click a cell — on Enemy Waters
@@ -1574,6 +1605,7 @@ body.dockOpen #lobby,body.offline #viewFleet,#inspection[hidden]{display:none!im
   </div>
 </div>
 
+<button id="sinkReplay" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="100" stroke-dasharray="100" stroke-width="1.6" fill="none" stroke="currentColor" transform="rotate(-90 12 12)"/><path fill="currentColor" d="M9 6.8v10.4L17 12Z"/></svg>Replay</button>
 <div id="replayStrip" hidden>
   <span id="replayLabel"></span><button id="replayFullscreen" type="button" class="btn expandView" aria-label="Enter fullscreen" title="Enter fullscreen (F)" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button>
   <button id="endReview" class="btn" type="button" aria-label="End replay and return to results">Back to results</button>
@@ -2735,7 +2767,25 @@ const Sound = (() => {
       osc({ type: 'sine', f0: 42, f1: 64, dur: 3.3, gain: 0.38, attack: 0.4 });
     },
     /** TIER 3, part two — detonation, rolling rumble, echo off the water. */
+    breach(){
+      nz({type:'lowpass',f0:5600,f1:68,dur:.56,gain:.73,attack:.001,drive:2.8,send:.16});
+      osc({type:'sine',f0:157,f1:31,dur:.58,gain:.69,attack:.002});
+      for(const pan of [-.66,.66])nz({type:'highpass',f0:1850,f1:5200,t:.12,dur:.35,gain:.12,pan});
+    },
+    drawdown(){
+      for(const pan of [-.72,.72]){
+        nz({type:'bandpass',f0:96,f1:3300,Q:1.26,t:pan<0?0:.05,dur:.89,gain:.42,attack:.8,pan});
+        osc({type:'sine',f0:118,f1:pan<0?814:830,dur:.93,gain:.092,attack:.81,pan});
+      }
+      osc({type:'sine',f0:46,f1:128,dur:.93,attack:.75,gain:.41});
+    },
     nukeBlast() {
+      if(SET.cinemaFx&&!G.reduced){
+        for(const [pan,t] of [[-.67,1.34],[.67,1.76]]){
+          nz({type:'bandpass',f0:480,f1:4700,dur:3.3,Q:.52,attack:1.14,pan,t,gain:.37,send:.38});
+          nz({type:'highpass',f0:3200,f1:9000,dur:3.9,attack:.63,pan,t:t+.6,gain:.13,send:.21});
+        }
+      }
       if(SET.cinemaFx&&!SET.reduced){
         for(const [t,pan] of [[2.46,-.7],[3.76,.71]]){
           nz({type:'bandpass',f0:1950,f1:115,Q:.72,dur:1.65,gain:.33,t,pan,drive:2,send:.46});
@@ -2869,6 +2919,11 @@ const Sound = (() => {
     },
     /** One rocket arriving. The ladder's hit, with the bell's interval on top. */
     judgeHit({ pan = 0, last = false } = {}) {
+      if(last&&SET.cinemaFx&&!G.reduced){
+        osc({f0:104,f1:24,dur:2.4,gain:.68,attack:.003,pan,send:.28});
+        nz({type:'lowpass',f0:3500,f1:94,dur:1.56,attack:.004,gain:.62,drive:2.4,pan,send:.36});
+        for(const f of [392,493.88,587.33,784])osc({f0:f,dur:2.67,attack:.17,t:.19,gain:.048,pan,send:.75});
+      }
       nz({ type: 'lowpass', f0: 2400, f1: 90, dur: 0.5, gain: 0.46, attack: 0.001, drive: 2, pan, send: 0.3 });
       osc({ type: 'sine', f0: 86, f1: 32, dur: 0.9, gain: 0.46, attack: 0.003, pan });
       osc({ type: 'sine', f0: last ? 784 : 1176, dur: 0.5, gain: 0.028, attack: 0.004, pan, send: 0.6 });
@@ -2927,10 +2982,17 @@ const Sound = (() => {
       nz({ type: 'bandpass', f0: 2600, Q: 6, dur: 0.04, gain: 0.07, attack: 0.001, pan });
     },
     /** The kill, overhead. Bright, short, and nothing underneath it. */
+    aegisBreak({pan=0}={}){
+      nz({type:'lowpass',f0:4900,f1:74,dur:1.42,attack:.003,gain:.69,pan,drive:3.5,send:.44});
+      osc({f0:146,f1:26,dur:1.53,gain:.83,attack:.003,pan});
+      nz({type:'bandpass',f0:2100,f1:120,dur:1.18,t:.33,pan:-pan,gain:.46,send:.45});
+    },
     aegisKill({ pan = 0 } = {}) {
+      osc({f0:264,f1:56,dur:.39,attack:.002,gain:.57,pan});
+      nz({type:'lowpass',f0:4200,f1:110,dur:.53,gain:.43,pan,send:.24});
       nz({ type: 'highpass', f0: 2600, f1: 900, dur: 0.3, gain: 0.3, attack: 0.001, drive: 1.6, pan, send: 0.4 });
       nz({ type: 'bandpass', f0: 1400, Q: 1.2, dur: 0.18, gain: 0.16, attack: 0.001, pan, send: 0.3 });
-      // a thin ring where a warhead would have had a thump
+      // High steel over the first pressure pulse.
       osc({ type: 'sine', f0: 1568, dur: 0.4, gain: 0.03, attack: 0.003, t: 0.02, pan, send: 0.55 });
       osc({ type: 'sine', f0: 2349, dur: 0.26, gain: 0.018, attack: 0.003, t: 0.02, pan, send: 0.5 });
       // fragments, spread wide and gone
@@ -4346,7 +4408,7 @@ return {
       const her = String(info.ship || 'hull').toLowerCase();
       return `Act of God on ${at} — the ${her} was under it. Every sector of her at once; there is nothing left to sink.`;
     }
-    if (info.dud) return `Act of God on ${at} — DUD. Open water. The strike went into the sea and the window has closed; that was the only guess.`;
+    if (info.dud) return `Opening strike at ${at} spent. No hull damage.`;
     return `Act of God on ${at} — the strike landed.`;
   },
 };
@@ -5365,7 +5427,7 @@ async function showIntercepted(r, c, tok) {
   if (R.intercept) await R.intercept({ target: 'enemy', r, c, from: [], label: cn });
   else await sleep(700);
   if (tok !== G.token) return;
-  callout('Intercepted', 'miss');
+  quickSignal('Intercepted', 'miss');
   announce(`Our round was intercepted over ${cn}`);
   setStatus(`${cn} still open — their battery is spent`, 'player');
   updateStatsOnly();
@@ -5387,7 +5449,7 @@ async function showIntercept(r, c, res, tok) {
   else await sleep(700);
   if (tok !== G.token) return;
   G.stats.saves += SCORE.aegisSave;
-  callout(`Intercepted  +${SCORE.aegisSave}`, 'hit');
+  quickSignal(`Intercepted  +${SCORE.aegisSave}`, 'hit');
   log(`${cn} is untouched and still unspent — they are free to fire on it again, and our battery is out.`, 'p');
   announce('Inbound round intercepted');
   setStatus(`Round destroyed above ${cn}`, 'player');
@@ -5745,6 +5807,7 @@ async function pvpModFire(def, t) {
  * Short enough to live in one place for both sides and both game modes.
  */
 async function runSweep(def, t, info, side) {
+  clearSinkClip();
   const tok = G.token;
   const mine = side === 'enemy';          // 'enemy' water means we are the one sweeping
   G.busy = true;
@@ -5935,6 +5998,7 @@ function escortWatch(board) {
 
 /** Single entry point for "the local commander fires at Enemy Waters". */
 function playerFire(r, c) {
+    if(playingBack)return;
   // An armed mod takes the click; otherwise it is an ordinary round.
   if (modsLive() && MX.armed) return fireMod(r, c);
   /* ...unless a barrage already owns this turn. Its next round was chosen four
@@ -5960,6 +6024,7 @@ async function soloFire(r, c, mod, modInfo) {
   if (G.phase !== 'battle' || G.turn !== 'player' || G.busy || !inB(r, c)) return false;
   const cn = coordName(r, c);
   if (G.enemy.shots[idx(r, c)]) { Sound.play('error'); log(`${cn} already targeted — choose fresh water.`, 'sys'); return false; }
+  clearSinkClip();
   const tok = G.token; G.busy = true;
   R.clearHover(); hideTip();
   // Whatever the Admiral's own defences did last turn, we hear about it now —
@@ -5989,17 +6054,17 @@ async function soloFire(r, c, mod, modInfo) {
   updateStatsOnly(true);
   shotVoice(mod, PAN.enemy, res.result === 'sunk');
   if (res.result === 'sunk') sinkCine(false, mod);
-  await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t) : [] });
+  const sinkFilm=await filmShot(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
   // A hull taken whole was holed everywhere at once: write the rest of her on.
   if (mod && mod.smite) markHull('enemy', res.cells);
   if (!hit) {
     if (mod && mod.smite) dudWord(true, cn, mod);
-    else { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); announce(`Miss at ${cn}`); }
-    log(`${cn}: splash — no contact.`, 'p');
-  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout(mod && mod.smite ? 'Judgment' : 'Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
-  setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
+    else { Sound.play('miss', { pan: PAN.enemy }); quickSignal('Miss', 'miss'); announce(`Miss at ${cn}`); }
+    if(!mod?.smite)log(`${cn} · Open water.`, 'p');
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); if(res.result!=='sunk')quickSignal('Direct Hit','hit'); if(!mod?.smite)log(`${cn} · Hull breached.`, 'h'); announce(`Direct hit at ${cn}`); }
+  setStatus(hit ? `Confirmed at ${cn}` : `Open water at ${cn}`, 'player'); updateStatsOnly();
   if (mod && modInfo) { await sleep(260); if (tok !== G.token) return; applyModInfo(mod, t, { ...modInfo, ...modOutcome(mod, res) }); }
   escortWatch(G.enemy);
   if (res.result === 'sunk') {
@@ -6009,11 +6074,11 @@ async function soloFire(r, c, mod, modInfo) {
     sunkBanner('enemy', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
-    await R.sink('enemy', res.ship);
+    await R.sink('enemy', res.ship, !!mod?.smite);
     if (tok !== G.token) return;
-    cineOff(); renderRoster();
+    cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
-  await sleep(hit ? 600 : 420); if (tok !== G.token) return;
+  await sleep(res.result==='sunk' ? 2200 : hit ? 600 : 420); if (tok !== G.token) return;
   G.turn = 'ai'; updateHUD();
   await sleep(650); if (tok !== G.token) return;
   await aiTurn(tok);
@@ -6148,7 +6213,9 @@ function aiOwnMods() {
   }
 }
 async function aiTurn(tok) {
+  while(playingBack?.shipRun&&tok===G.token)await playingBack.finished;
   if (tok !== G.token || G.phase !== 'battle') return;
+  clearSinkClip();
   // What our own defences did since its last shot. It is lied to by a decoy
   // and corrected afterwards, exactly as we are.
   if (G.ai) G.ai.forget(takeNews(G.player));
@@ -6208,18 +6275,18 @@ async function aiTurn(tok) {
   log(mod ? `Enemy ${mod.name} inbound on ${cn}.` : `Enemy launch detected — inbound ${cn}.`, 'e');
   shotVoice(mod, PAN.player, res.result === 'sunk');
   if (res.result === 'sunk') sinkCine(true, mod);
-  await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
+  const sinkFilm=await filmShot(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
   if (mod && mod.smite) markHull('player', res.cells);
   // A round they spent on nothing is a round that did not land on a hull: the
   // only thing we do that the board cannot be read for afterwards.
-  if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); callout(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They will be calling it a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
+  if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); quickSignal(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They will be calling it a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
   else if (!hit) {
     if (mod && mod.smite) dudWord(false, cn, mod);
-    else { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); announce(`Enemy missed at ${cn}`); }
+    else { Sound.play('miss', { pan: PAN.player }); quickSignal('Enemy Missed', 'miss'); announce(`Enemy missed at ${cn}`); }
     log(`${cn}: enemy round splashed harmlessly.`, 'e');
-  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); if(res.result!=='sunk')quickSignal('Direct Hit','hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
   setStatus(dec ? `Decoy buoy struck at ${cn}` : hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, dec ? 'player' : 'enemy');
   if (res.result === 'sunk') {
@@ -6228,9 +6295,9 @@ async function aiTurn(tok) {
     Sound.play('sink', { pan: PAN.player }); shockDOM(false);
     sunkBanner('player', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
-    await R.sink('player', res.ship);
+    await R.sink('player', res.ship, !!mod?.smite);
     if (tok !== G.token) return;
-    cineOff(); renderRoster();
+    cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
   await sleep(380); if (tok !== G.token) return;
   G.turn = 'player'; G.busy = false; updateHUD(); ourTurnBegins();
@@ -6238,6 +6305,74 @@ async function aiTurn(tok) {
 // Hold only this round's visual state. The renderer can reconstruct the
 // instant before contact without a second call to the turn or scoring code.
 let terminalRecord=null,playingBack=null;
+// Only renderer inputs are saved. Replaying never reruns a mod or resolves damage.
+let sinkClip=null, sinkTimer=0;
+async function filmShot(mod,shot){
+  if(!shot.finisher){await shotFx(mod,shot);return null}
+  const {target,r,c,shipId,cells}=shot;
+  const ship=G[target].ships.find(h=>h.id===shipId);
+  const clip=rememberStrike(target,r,c,ship);
+  clip.mod=mod;clip.shot={...shot};clip.ship={...ship};
+  // A smite destroys an intact vessel in one move.
+  if(mod?.smite)for(const [row,col] of cells)clip.scene[target].shots[idx(row,col)]=0;
+  clip.scene.pending=null;
+  await shotFx(mod,{...shot,remember:p=>{clip.shot.origin=p}});
+  return clip;
+}
+function clearSinkClip(){
+  clearTimeout(sinkTimer);sinkClip=null;
+  $('#sinkReplay').hidden=true;
+  if(playingBack?.shipRun)stopReview();
+}
+function offerSinkReplay(clip){
+  if(!clip||clip.token!==G.token||G.phase!=='battle')return;
+  clearSinkClip();
+  const btn=$('#sinkReplay');
+  sinkClip=clip;clip.until=performance.now()+15000;
+  btn.title='Replay sinking of '+clip.contact+' · '+coordName(clip.r,clip.c);
+  btn.setAttribute('aria-label',btn.title);
+  btn.hidden=false;
+  sinkTimer=setTimeout(()=>{if(sinkClip===clip){sinkClip=null;btn.hidden=true}},15000);
+}
+async function replaySink(){
+  const clip=sinkClip;
+  if(!clip||playingBack||clip.token!==G.token||G.phase!=='battle'||performance.now()>=clip.until)return;
+  const {target,r,c,mod,shot,ship}=clip;
+  const run=playingBack={shipRun:true,token:G.token};
+  run.finished=new Promise(done=>run.release=done);
+  const current=()=>playingBack===run&&G.token===run.token&&G.phase==='battle';
+  try{
+    R.clearHover();hideTip();hideBanner();
+    document.body.classList.add('reviewing');
+    $('#replayStrip').hidden=false;
+    $('#replayLabel').textContent='Replay / '+ship.name;
+    const back=$('#endReview');back.textContent='Back to battle';back.setAttribute('aria-label','End replay and return to battle');
+    back.focus({preventScroll:true});
+    Sound.beginReview();R.rebuild(clip.scene);
+    shotVoice(mod,PAN[target],true);sinkCine(target==='player',mod);
+    await shotFx(mod,{...shot,origin:clip.kind===R.kind?shot.origin:null});
+    if(!current())return;
+    R.mark(target,r,c,'hit');
+    if(mod?.smite)markHull(target,shot.cells);
+    Sound.play('hit',{big:true,pan:PAN[target]});
+    await sleep(650);
+    if(!current())return;
+    Sound.play('sink',{pan:PAN[target]});shockDOM(false);
+    sunkBanner(target,ship,shot.label,mod?.smite?'taken whole':'');
+    await R.sink(target,ship,!!mod?.smite);
+  }catch(e){console.warn('Ship replay',e)}
+  finally{if(playingBack===run)stopReview()}
+}
+function finishSinkReview(run,restore){
+  try{
+    const back=$('#endReview');back.textContent='Back to results';back.setAttribute('aria-label','End replay and return to results');
+    if(!restore||run.token!==G.token||G.phase!=='battle')return;
+    R.rebuild(G);repaintMods();
+    const carrier=G.enemy.ships.find(h=>h.id==='carrier');
+    if(carrier&&!carrier.sunk&&carrier.hits===carrier.len-1)R.escort?.('enemy',true);
+  }finally{run.release()}
+}
+
 function rememberStrike(target,r,c,ship){
   const copy=b=>({...b,ships:b.ships.map(s=>({...s})),shots:b.shots.slice(),
     recon:b.recon.slice(),sweeps:b.sweeps.map(s=>({...s})),occ:b.occ?.slice()});
@@ -6246,13 +6381,38 @@ function rememberStrike(target,r,c,ship){
   const hull=scene[target].ships.find(s=>s.id===ship?.id);
   if(hull){hull.sunk=false;hull.hits=Math.max(0,hull.hits-1)}
   scene[target].shots[idx(r,c)]=0;
-  return {token:G.token,target,r,c,scene,kind:R.kind,origin:null};
+  return {token:G.token,target,r,c,scene,kind:R.kind,origin:null,contact:ship?.name||'Last contact'};
 }
 function canReplay(){
   return !!terminalRecord&&G.phase==='over'&&G.token===terminalRecord.token&&G.destroyed===terminalRecord.target;
 }
+// The prologue runs on the same cancellable clock as the missile.
+// Resolve before the main impact callback so a skipped replay never commits a turn.
+const FOLD_TIME=1.65;
+function phaseRamp(t,a,b){
+  const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u);
+}
+function pressureBeat(anims,cb,paint,clear){
+  cb.fx('breach');
+  return new Promise(resolve=>{
+    let t=0,pulled=false;
+    const finish=()=>{clear();resolve()};
+    anims.push({update(dt){
+      t+=dt;
+      if(!pulled&&t>=.53){pulled=true;cb.fx('drawdown')}
+      paint(t,phaseRamp(t,.52,1.54));
+      if(t<FOLD_TIME)return false;
+      finish();return true;
+    },cancel:finish});
+  });
+}
+
 function playStrike(record,alive,commit=null){
-  const {target,r,c,kind}=record;
+  const {target,r,c,kind,contact}=record;
+  const incoming=target==='player';
+  bannerHold(incoming?'Brace for impact':'Final strike cleared',
+    (incoming?'Last ship':'Target')+' · '+contact+' · '+coordName(r,c),
+    'nuke',incoming?'Warhead inbound':'Terminal payload');
   return R.nuke({target,r,c,origin:kind===R.kind?record.origin:null,
     remember:p=>{if(!record.origin)record.origin=p},
     onLaunch(){
@@ -6260,7 +6420,7 @@ function playStrike(record,alive,commit=null){
       Sound.play('nukeLaunch');
       document.body.classList.toggle('tactical',R.kind==='2d');
       document.body.classList.add('terminal');
-      hideBanner();cineOn('Terminal Payload','全滅','alert','zenmetsu · annihilation');
+      hideBanner();cineOn('','','alert','');
     },
     onImpact(){
       if(!alive())return;
@@ -6277,6 +6437,7 @@ function stopReview(returnToReport=true){
   $('#replayStrip').hidden=true;
   cineOff();clearImpact();hideBanner();
   for(const name of ['#flash','#shock'])$(name).classList.remove('go');
+  if(run.shipRun)return finishSinkReview(run,returnToReport);
   if(!returnToReport||run.token!==G.token||G.phase!=='over')return;
   // Rebuilding cancels the old flight and settles all its pending promises.
   // Even an early exit restores the exact result and the revealed fleet.
@@ -6288,7 +6449,7 @@ function stopReview(returnToReport=true){
   }
 }
 function resetReview(){
-  stopReview(false);terminalRecord=null;
+  stopReview(false);clearSinkClip();terminalRecord=null;
   $('#btnReplay').hidden=true;
 }
 async function replayStrike(){
@@ -6318,20 +6479,13 @@ async function finale(defeated, r, c, res, tok) {
   const win = defeated === 'enemy', cn = coordName(r, c);
   G.phase = 'finale'; G.busy = true;
   R.clearHover(); hideTip(); closeModal('help');
-  setStatus('Terminal strike authorized', 'alert'); updateStatsOnly(true);
-  /* The last hull in the water gets named, because that is what makes this
-     card land: not "a target", but the ship the whole match has been about. */
-  const last = res && res.ship ? res.ship.name : 'final contact';
-  bannerHold(win ? 'Terminal Payload' : 'Payload Inbound',
-    win ? `${last} is the last of theirs · ${cn} · release authorized`
-      : `${last} is the last of ours · ${cn} · no intercept`,
-    'nuke', win ? 'cleared hot' : 'brace for impact');
-  log(win ? `Last enemy contact at ${cn}. Terminal payload authorized.` : `WARNING: enemy terminal payload inbound on ${cn}!`, 's');
+  setStatus('Engagement ending', 'alert'); updateStatsOnly(true);
+  log(win ? `Launch order received for ${cn}.` : `Last friendly position exposed at ${cn}.`, 's');
   announce(win ? 'Terminal payload authorized' : 'Enemy terminal payload inbound');
   terminalRecord=rememberStrike(defeated,r,c,res.ship);
   await playStrike(terminalRecord,()=>tok===G.token,()=>{
     G.pending=null;if(win)G.stats.sunk++;
-    callout(win?'Target Eliminated':'Fleet Lost','hit');
+
     renderRoster();updateHUD();
   });
   if (tok !== G.token) return;
@@ -6340,6 +6494,7 @@ async function finale(defeated, r, c, res, tok) {
   endGame(win);
 }
 function endGame(win) {
+  clearSinkClip();
   G.phase = 'over'; G.busy = true; G.result = win ? 'win' : 'lose';
   soloRegOver();                   // decided: it ages off the board like any result
   thunderStop();                   // a barrage has nothing left to fall on
@@ -6613,6 +6768,7 @@ async function pvpFire(r, c, mod, t, extra) {
   const tok = G.token;
   G.busy = true; R.clearHover(); hideTip();
   const n = PVP.seq;
+  clearSinkClip();
   setStatus(mod ? `${mod.name} transmitted → ${cn}` : `Fire mission transmitted → ${cn}`, 'player');
   log(mod ? `${mod.name} on ${cn} — transmitted.` : `Fire mission: ${cn}.`, 'p');
   let payload, spent = false;
@@ -6703,16 +6859,16 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
   updateStatsOnly();
   shotVoice(mod, PAN.enemy, res.result === 'sunk');
   if (res.result === 'sunk') sinkCine(false, mod);
-  await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t || modTarget(r, c)) : [] });
+  const sinkFilm=await filmShot(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t || modTarget(r, c)) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
   if (mod && mod.smite) markHull('enemy', res.cells);
   if (!hit) {
     if (mod && mod.smite) dudWord(true, cn, mod);
-    else { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); announce(`Miss at ${cn}`); }
-    log(`${cn}: splash — no contact.`, 'p');
-  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout(mod && mod.smite ? 'Judgment' : 'Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
-  setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
+    else { Sound.play('miss', { pan: PAN.enemy }); quickSignal('Miss', 'miss'); announce(`Miss at ${cn}`); }
+    if(!mod?.smite)log(`${cn} · Open water.`, 'p');
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); if(res.result!=='sunk')quickSignal('Direct Hit','hit'); if(!mod?.smite)log(`${cn} · Hull breached.`, 'h'); announce(`Direct hit at ${cn}`); }
+  setStatus(hit ? `Confirmed at ${cn}` : `Open water at ${cn}`, 'player'); updateStatsOnly();
   if (mod) {
     await sleep(260); if (tok !== G.token) return;
     applyModInfo(mod, t || modTarget(r, c), { contacts: Array.isArray(ruling && ruling.probe) ? ruling.probe : [], count: 0, ...modOutcome(mod, res) });
@@ -6736,9 +6892,9 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
     sunkBanner('enemy', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
-    await R.sink('enemy', res.ship);
+    await R.sink('enemy', res.ship, !!mod?.smite);
     if (tok !== G.token) return;
-    cineOff(); renderRoster();
+    cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
   await sleep(hit ? 600 : 420); if (tok !== G.token) return;
   G.turn = 'ai'; G.busy = false; updateHUD();
@@ -6755,6 +6911,7 @@ async function pvpDefend(key, move) {
   if (G.phase !== 'battle') return;
   const { r, c } = move;
   if (!inB(r, c)) return;
+  clearSinkClip();
   /* A mod rides on the move, and this end is its authority too — not only for
      what is in the water but for whether they still had one to spend. A mod we
      do not recognise, or one already used up, is ruled as an ordinary round
@@ -6893,16 +7050,16 @@ async function playIncoming(r, c, res, tok, mod, mt) {
   log(mod ? `Opponent ${mod.name} inbound on ${cn}.` : `Opponent launch detected — inbound ${cn}.`, 'e');
   shotVoice(mod, PAN.player, res.result === 'sunk');
   if (res.result === 'sunk') sinkCine(true, mod);
-  await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
+  const sinkFilm=await filmShot(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
   if (mod && mod.smite) markHull('player', res.cells);
-  if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); callout(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They have been told it was a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
+  if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); quickSignal(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They have been told it was a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
   else if (!hit) {
     if (mod && mod.smite) dudWord(false, cn, mod);
-    else { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); announce(`Opponent missed at ${cn}`); }
+    else { Sound.play('miss', { pan: PAN.player }); quickSignal('Enemy Missed', 'miss'); announce(`Opponent missed at ${cn}`); }
     log(`${cn}: enemy round splashed harmlessly.`, 'e');
-  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); if(res.result!=='sunk')quickSignal('Direct Hit','hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
   setStatus(dec ? `Decoy buoy struck at ${cn}` : hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, dec ? 'player' : 'enemy');
   if (res.result === 'sunk') {
@@ -6911,9 +7068,9 @@ async function playIncoming(r, c, res, tok, mod, mt) {
     Sound.play('sink', { pan: PAN.player }); shockDOM(false);
     sunkBanner('player', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
-    await R.sink('player', res.ship);
+    await R.sink('player', res.ship, !!mod?.smite);
     if (tok !== G.token) return;
-    cineOff(); renderRoster();
+    cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
   await sleep(380); if (tok !== G.token) return;
   G.turn = 'player'; G.busy = false; updateHUD(); ourTurnBegins();
@@ -7211,7 +7368,7 @@ async function claimVictory() {
   if (!PVP.claimable || G.phase === 'over') return;
   try { await Net.claimWin(); } catch (e) { /* the room may already be gone */ }
   document.body.classList.remove('oppgone');
-  G.token++; clearQueue();
+  clearSinkClip(); G.token++; clearQueue();
   G.phase = 'battle'; G.busy = false;
   log('Victory claimed by forfeit — opponent abandoned the engagement.', 's');
   banner('Victory by Forfeit', 'Opponent abandoned the engagement', 'player');
@@ -7313,7 +7470,7 @@ function enterPvpRound(round) {
 async function leaveRoom() {
   clearTimeout(PVP.graceTimer); clearTimeout(PVP.rematchTimer); clearTimeout(PVP.revealTimer);
   stopBattleWatchdog(); stopKnockWatch(); Net.cancelKnock();
-  G.token++; clearQueue();
+  clearSinkClip(); G.token++; clearQueue();
   try { await Net.leave(); } catch (e) { /* best effort */ }
   try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* ignore */ }
   PVP.pin = null; PVP.role = null; PVP.started = false; PVP.finished = false;
@@ -7398,7 +7555,7 @@ Net.H.lobby = lob => {
     const iWon = lob.winner === PVP.role;
     if (!iWon && G.phase === 'battle' && !G.busy) {
       PVP.finished = true;
-      G.token++; clearQueue(); document.body.classList.remove('oppgone');
+      clearSinkClip(); G.token++; clearQueue(); document.body.classList.remove('oppgone');
       log('Opponent claimed victory after our uplink dropped.', 's');
       endGame(false);
     }
@@ -7617,7 +7774,7 @@ async function goToLobby() {
   closeModal('result');
   document.body.classList.remove('inspecting');
   if (G.mode === 'pvp' && PVP.pin) { await leaveRoom(); return; }
-  G.token++; clearQueue();
+  clearSinkClip(); G.token++; clearQueue();
   G.mode = 'solo';
   log('Returning to Command Entry.', 'sys');
   enterLobbyState();
@@ -7655,7 +7812,7 @@ async function quitMatch() {
   if (!ok) return;
   Sound.play('back');
   if (pvp) { await leaveRoom(); return; }
-  G.token++; clearQueue();
+  clearSinkClip(); G.token++; clearQueue();
   G.mode = 'solo';
   log('Engagement abandoned. Returning to Command Entry.', 'sys');
   enterLobbyState();
@@ -8748,7 +8905,10 @@ function log(msg, cls = '') {
   ol.scrollTop = ol.scrollHeight;
 }
 function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-function callout(text, kind) { if (!SET.callouts) return; const el = $('#callout'); el.textContent = text; el.className = kind; restartAnim(el, 'show'); }
+function quickSignal(text,kind){
+  if(!SET.callouts)return;
+  banner(text,'',(kind==='hit'?'enemy':'player')+' quick');
+}
 /**
  * Fills the signal banner. `stamp` is the overprint across the top, the thing
  * a rubber stamp does to a signal that has already been written; passed
@@ -8764,7 +8924,7 @@ function setBanner(title, sub, kind, stamp) {
 }
 function banner(title, sub, kind, stamp) { restartAnim(setBanner(title, sub, kind, stamp), 'show'); }
 function bannerHold(title, sub, kind, stamp) { restartAnim(setBanner(title, sub, kind, stamp), 'hold'); }
-function hideBanner() { $('#banner').className = ''; }
+function hideBanner() { setBanner('','','',''); }
 /**
  * A hull going down — the loudest thing either board can say, and the same
  * four lines whether it is the Admiral's water or a room's.
@@ -8785,17 +8945,11 @@ function sunkBanner(side, ship, cn, stamp) {
     mine ? 'loss' : 'kill', stamp || (mine ? 'hull lost' : 'sunk'));
 }
 /**
- * A dud, said twice over. It is the one round in the whole game that spends a
- * mod outright and leaves the water exactly as it found it — and on screen it
- * is a splash like any other splash, so it is the one that has to be told
- * rather than shown. The mod's own read() writes the log line; this is the
- * part the log cannot do.
- * @param {boolean} mine true when we were the one who called it down
+ * The log retains the tactical detail. Only the signal banner announces the dud.
  */
 function dudWord(mine, cn, def) {
   Sound.play('judgeDud', { pan: mine ? PAN.enemy : PAN.player });
-  callout('Dud', 'miss');
-  banner('Dud', mine ? `${cn} · open water · the one guess spent` : `${cn} · open water · nothing of ours under it`,
+  banner('Dud', mine ? `${cn} · Open water · Strike spent` : `${cn} · Fleet unharmed`,
     mine ? 'enemy' : 'player', def ? def.name : 'no contact');
   announce(mine ? 'Dud — open water' : 'Their strike was a dud');
 }
@@ -8806,7 +8960,7 @@ function dudWord(mine, cn, def) {
  * @param {boolean} mine whose water the hull was in
  */
 function sinkCine(mine, mod) {
-  if (mod && mod.smite) return cineOn(mine ? 'Judgment Fallen' : 'Judgment Passed', '天罰', mine ? 'alert' : 'player', 'tenbatsu · heaven’s punishment');
+  if (mod && mod.smite) return cineOn('Judgment Has Fallen', '天罰', 'verdict', 'Act of God');
   if (mine) return cineOn('Hull Going Down', '沈没', 'enemy', 'chinbotsu · foundering');
   return cineOn('Finishing Strike', '撃沈', 'player', 'gekichin · sunk');
 }
@@ -8821,6 +8975,7 @@ function sinkCine(mine, mod) {
  * shape. Passed nothing, the reading line collapses.
  */
 function cineOn(title, stamp, kind, sub) {
+  hideBanner();
   const tc = $('#titleCard'); tc.className = kind;
   tc.querySelector('.tc-main').textContent = title;
   tc.querySelector('.tc-stamp').textContent = stamp;
@@ -8834,7 +8989,7 @@ function cineBurst() { document.body.classList.add('burst'); clearTimeout(burstT
 // light and particles without retriggering the full-screen sequence.
 let lastImpact=-Infinity;
 function clearImpact(){
-  for(const id of ['#imp1','#imp2'])for(const a of $(id).getAnimations())a.cancel();
+  for(const id of ['#imp1','#imp2','#inkStrike'])for(const a of $(id).getAnimations())a.cancel();
 }
 // A single clock for the sky, sea, sound and both renderers. Each visit
 // starts in calm weather. Random gaps are measured from the last departure.
@@ -8872,6 +9027,46 @@ function forecast(type,t,settings){
   return {rain,amount,light,gust:strength*gust,wet,cycle:f.at};
 }
 
+// A single high-contrast drawing during the negative. Project its centre
+// from the collision so manual camera movement can never move the hit.
+function inkCut(point,hold){
+  const page=$('#inkStrike'),c=page.getContext('2d');
+  if(!c||!Number.isFinite(point.x)||!Number.isFinite(point.y))return;
+  const final=point.kind==='final',w=innerWidth,h=innerHeight;
+  const k=Math.min(1.5,1800/Math.max(w,h));
+  page.width=w*k;page.height=h*k;
+  c.scale(k,k);c.translate(point.x,point.y);
+  const size=Math.min(w,h)*(final?.32:.17);
+  c.scale(size,size);
+  function slash(angle,start,end,width,col){
+    c.save();c.rotate(angle);c.fillStyle=col;c.beginPath();
+    c.moveTo(start,0);c.lineTo(start+.21*(end-start),width);
+    c.lineTo(end,0);c.lineTo(start+.39*(end-start),-width*.43);
+    c.closePath();c.fill();c.restore();
+  }
+  const ink='#070c1c',light=final?'#fff38e':point.solar?'#ffcf42':'#91faff';
+  for(let i=0;i<54;i++){
+    const a=i*2.399963,l=.54+(i*.618%1)**3*(final?2.7:1.16);
+    slash(a,.17,l,.028+i*.07%1*.036,ink);
+    if(i%2===0)slash(a+.016,.21,l*.85,.017,light);
+  }
+  for(let j=0;j<3;j++){
+    c.fillStyle=[ink,light,'#fff'][j];c.beginPath();
+    for(let i=0;i<146;i++){
+      const a=i*Math.PI/72,r=(.51-j*.145)*(1+.106*Math.sin(13*a)+.065*Math.cos(24*a));
+      c.lineTo(r*Math.cos(a),r*Math.sin(a));
+    }
+    c.fill();
+  }
+  c.rotate(point.solar?-.16:-.24);
+  c.lineWidth=.028;c.strokeStyle=ink;
+  c.beginPath();c.ellipse(0,0,1.38,.18,0,0,Math.PI*2);c.stroke();
+  for(const a of [0,Math.PI,-Math.PI/2,Math.PI/2]){
+    slash(a,0,final?2.33:1.52,.057,ink);slash(a,0,final?2.09:1.28,.032,'white');
+  }
+  page.animate([{opacity:.99},{opacity:.99,offset:.77},{opacity:0}],{duration:hold+15});
+}
+
 function impactFrame(kind='finisher'){
   if(!SET.flashes||G.reduced||document.hidden)return;
   const major=kind!=='hit'&&kind?.kind!=='hit';
@@ -8892,15 +9087,24 @@ function impactFrame(kind='finisher'){
     after.animate([{opacity:.25},{opacity:0}],{delay:55,duration:118});
     return;
   }
+  if(invert&&SET.cinemaFx&&(kind?.kind==='special'||kind?.kind==='final'))inkCut(kind,kind.kind==='final'?62:55);
+  if(kind?.kind==='special'){
+    const size=Math.min(innerWidth,innerHeight)*.41;
+    const mask='radial-gradient(circle '+size+'px at '+kind.x+'px '+kind.y+'px,#000 18%,transparent 100%)';
+    negative.style.maskImage=after.style.maskImage=mask;
+    if(invert)negative.animate([{opacity:.95},{opacity:.95,offset:.7},{opacity:0}],{duration:70});
+    after.animate([{opacity:.34},{opacity:0}],{duration:148,delay:invert?58:0});
+    return;
+  }
   negative.style.maskImage=after.style.maskImage='none';
   if(!invert){
     $('#imp2').animate([{opacity:.115},{opacity:0}],{duration:145,easing:'ease-out'});
     return;
   }
-  const hold=90;
+  const hold=kind?.kind==='final'?62:82;
   $('#imp1').animate([{opacity:1},{opacity:1}],{duration:hold});
   $('#imp2').animate([{opacity:0.82,offset:0},{opacity:0.75,offset:.12},{opacity:0}],
-    {delay:hold,duration:320,easing:'ease-out'});
+    {delay:hold,duration:218,easing:'ease-out'});
 }
 
 function shockDOM(big) {
@@ -9198,7 +9402,7 @@ const SETTING_DEFS = [
   ['Interface', [
     { key: 'reduced', label: 'Reduced motion', desc: 'Softens flashes, shake, particles and camera moves.', def: false },
     { key: 'tooltips', label: 'Coordinate tooltip', def: true },
-    { key: 'callouts', label: 'DIRECT HIT / MISS callouts', def: true },
+    { key: 'callouts', label: 'Hit and miss banners', def: true },
     { key: 'radarSweep', label: 'Radar sweep animation', def: true },
     { key: 'autoCollapse', label: 'Collapse fleet panel when battle starts', def: false },
     { key: 'zoomCursor', label: 'Zoom toward the pointer', desc: 'The wheel and a pinch close in on whatever is under the pointer, holding that water still, instead of always closing in on the middle of the screen. Off, the middle of the screen is the anchor.', def: true },
@@ -9666,6 +9870,7 @@ function initHUD() {
     $('#coordIn').select();
   });
   $('#btnReplay').addEventListener('click',replayStrike);
+  $('#sinkReplay').addEventListener('click',replaySink);
   $('#endReview').addEventListener('click',()=>stopReview());
   $('#btnAgain').addEventListener('click', () => newGame());
   // In PvP a local restart is meaningless: go back to command entry instead.
@@ -9733,6 +9938,7 @@ const RCB = {
   safeRect,
   onGesture() { hideTip(); },
   onCellClick(side, r, c) {
+    if(playingBack)return;
     Sound.unlock();
     if (G.phase === 'deploy' && side === 'player') onFriendlyCell(r, c);
     else if (G.phase === 'battle' && side === 'player' && ownArmed()) useOwnMod(ownArmed(), r, c);
@@ -9746,6 +9952,7 @@ const RCB = {
     else if (G.phase === 'battle' && side === 'player' && G.turn === 'player' && !G.busy) log('Target Enemy Waters on the starboard board.', 'sys');
   },
   onCellHover(cell, x, y) {
+    if(playingBack)return;
     G.radarFocus=cell;
     $('#dial').textContent=cell ? coordName(cell.r,cell.c) : '––';
     $('#dial').classList.toggle('enemy',cell?.side==='enemy');
@@ -9807,7 +10014,8 @@ const RCB = {
   },
   onContextLost() { switchToFallback('graphics context lost'); },
   fx(type, arg) {
-    if (type === 'split') cineBurst(); else if (type === 'impact') impactFrame(arg);
+    if(type==='breach'||type==='drawdown')Sound.play(type);
+    else if (type === 'split') cineBurst(); else if (type === 'impact') impactFrame(arg);
     else if (type === 'track-on') { if (SET.anime) { $('#track b').textContent = `TRACKING · ${arg || ''}`; document.body.classList.add('tracking'); } }
     else if (type === 'track-off') document.body.classList.remove('tracking');
     // the renderer knows where things are on screen; the sound lives out here
@@ -9840,6 +10048,7 @@ const RCB = {
        kill happens where the two meet. */
     else if (type === 'icept-up') Sound.play('aegisLaunch', { pan: arg && arg.pan });
     /* No shockDOM. The point of this one is that nothing reached the deck. */
+    else if(type==='aegis-secondary')Sound.play('aegisBreak',arg);
     else if (type === 'icept-kill') Sound.play('aegisKill', { pan: arg && arg.pan });
     else if (type === 'helo-down') {
       Sound.play('heloDown', { pan: arg.pan });
@@ -9923,6 +10132,7 @@ function createThreeRenderer(THREE, host, cb) {
   const guide=new THREE.Vector3(-100,-100,-100);
   const keels=Array.from({length:10},()=>new THREE.Vector4()),slipU={value:0};
   let displayHull=null;
+  const drawU={value:new THREE.Vector4()};
   const timeU = { value: 0 },airU={value:new THREE.Vector4()},riftU={value:new THREE.Vector4()};
   /* Both bearings come from the theatre, and both are shared BY REFERENCE
      into the sky and ocean shaders — so a scene change sets them in place
@@ -10000,7 +10210,7 @@ function createThreeRenderer(THREE, host, cb) {
     const U=oceanMat.uniforms,opt=cb.settings();
     U.uDetail.value=opt.scenery&&riftU.value.z<5.55?1:0;
     U.uPerf.value=opt.perf?1:0;
-    const live=b=>b&&b.group.visible&&b.rim.visible?1:0;
+    const live=b=>b&&b.group.visible&&b.rim.visible?(drawU.value.z>0&&Math.sign(b.group.position.x)===Math.sign(drawU.value.x)?1-phaseRamp(drawU.value.z,.36,.74):1):0;
     U.uDecks.value.set(live(boards.player),live(boards.enemy));
     let slot=0;
 
@@ -10532,6 +10742,68 @@ function createThreeRenderer(THREE, host, cb) {
   slope.generateMipmaps=true;slope.magFilter=THREE.LinearFilter;slope.minFilter=THREE.LinearMipmapLinearFilter;
   slope.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);slope.needsUpdate=true;
 
+  // The advancing rim and receding water are two different fronts. Keep
+  // the game surface continuous around the surviving fleet.
+  const seabedGLSL=`
+    float drawOff(vec2 p,vec4 wave){
+      if(wave.z<=.48)return 0.;
+      vec2 d=p-wave.xy;
+      float a=atan(d.y,d.x+.00001);
+      float beach=length(d)+1.73*sin(9.*a)+.94*cos(21.*a)+.6*sin(.5*p.x+p.y);
+      float r=min(94.,(wave.z-.48)*(11.+8.*(wave.z-.48)));
+      vec2 reserve=abs(p-vec2(-sign(wave.x)*7.,0.));
+      float safeZone=smoothstep(8.6,14.6,length(reserve)+.64*sin(p.x*.9)*cos(p.y*.8));
+      return safeZone*(1.-smoothstep(r-5.,r+1.8,beach))*smoothstep(.48,1.,wave.z);
+    }
+  `;
+  // Sunlit condensation boils off the lip and dissolves into the rising air.
+  function steamCrown(parent,pos){
+    const n=cb.settings().perf?80:168,tm={value:0};
+    const billows=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),
+      new THREE.ShaderMaterial({uniforms:{tm},transparent:true,depthWrite:false,
+        vertexShader:`uniform float tm;varying vec3 eye,n;varying float lightness,age,flute;
+          void main(){
+            float j=float(gl_InstanceID),seed=fract(j*.6180339);
+            float r=8.+seed*68.;
+            age=(tm-.48-(sqrt(30.25+8.*r)-5.5)/8.)/(1.63+fract(j*.34)*1.25);
+            vec3 p=position;
+            flute=sin(p.x*5.+j+tm*3.)*cos(6.*p.y+tm*4.)+.44*sin(9.*p.z+tm*6.);
+            p*=1.+.133*flute;
+            vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);
+            eye=-mv.xyz;n=normalMatrix*normal;lightness=.55+.32*normal.y+.13*flute;
+            gl_Position=projectionMatrix*mv;
+          }`,
+        fragmentShader:`varying vec3 eye,n;varying float lightness,age,flute;
+          void main(){
+            float f=clamp(dot(normalize(eye),normalize(n)),0.,1.);
+            float a=smoothstep(0.,.18,age)*(1.-smoothstep(.22,1.,age+.065*flute));
+            vec3 c=mix(vec3(.52,.56,.72),vec3(1.,.977,.89),smoothstep(.21,.86,lightness));
+            c=mix(c,vec3(1.,.62,.23),1.-smoothstep(.02,.44,age));
+            c+=vec3(.21,.16,.11)*step(f,.38);
+            gl_FragColor=vec4(c,.76*a*smoothstep(.02,.46,f));
+          }`}),n);
+    billows.name='Steam crown';billows.renderOrder=3;billows.frustumCulled=false;parent.add(billows);
+    const pose=new THREE.Object3D();
+    const parts=Array.from({length:n},(_,i)=>{
+      const r=8+(i*.6180339%1)*68,th=i*2.1467;
+      return {c:Math.cos(th),s:Math.sin(th),r,start:.48+(Math.sqrt(30.25+8*r)-5.5)/8,
+        life:1.63+(i*.34%1)*1.25,k:1.85+(i*.391%1)*3.5};
+    });
+    return t=>{
+      tm.value=t;
+      billows.visible=t>.86&&t<6.62;if(!billows.visible)return;
+      for(let i=0;i<n;i++){
+        const {r,c,s,start,life,k}=parts[i],u=clamp((t-start)/life,0,1);
+        const span=k*phaseRamp(u,0,.32)*(1+.6*u);
+        const d=r+u*k*2;
+        pose.position.set(pos.x+d*c+u*u*7,(-1.1+u*(2.85-u)*k*2.9),pos.z+d*s);
+        pose.scale.set(span*1.25,span*(1.2+.43*Math.cos(i)),span);
+        pose.updateMatrix();billows.setMatrixAt(i,pose.matrix);
+      }
+      billows.instanceMatrix.needsUpdate=true;
+    };
+  }
+
   const oceanMat = new THREE.ShaderMaterial({
     fog: false, side: THREE.DoubleSide,
     /* The body of the water and the sky it reflects, lit and by moonlight. By
@@ -10540,14 +10812,15 @@ function createThreeRenderer(THREE, host, cb) {
        is the theatre's call, not this material's: all eight come from it, via
        writeSkyWater(), so they are declared empty and filled before the first
        frame. */
-    uniforms: {uGuide:{value:guide},uKeels:{value:keels},uSlip:slipU,uRift:riftU,uClimate:airU,uMirror:{value:mirror.texture},uMirrorVP:{value:refVP},uReef:{value:reefs.map(a=>new THREE.Vector4(...a))},uPlace:{value:['nightfall','caribbean','iceland','volcanic'].indexOf(SCN.id)},uDecks:{value:new THREE.Vector2()},uTouch:{value:new THREE.Vector4(0,0,-10,0)},uSlope:{value:slope},uPerf:{value:0},uDetail:{value:1},uTime: timeU, uDeep: { value: new Col() }, uShallow: { value: new Col() }, uSkyH: { value: new Col() }, uSkyT: { value: new Col() },
+    uniforms: {uDraw:drawU,uGuide:{value:guide},uKeels:{value:keels},uSlip:slipU,uRift:riftU,uClimate:airU,uMirror:{value:mirror.texture},uMirrorVP:{value:refVP},uReef:{value:reefs.map(a=>new THREE.Vector4(...a))},uPlace:{value:['nightfall','caribbean','iceland','volcanic'].indexOf(SCN.id)},uDecks:{value:new THREE.Vector2()},uTouch:{value:new THREE.Vector4(0,0,-10,0)},uSlope:{value:slope},uPerf:{value:0},uDetail:{value:1},uTime: timeU, uDeep: { value: new Col() }, uShallow: { value: new Col() }, uSkyH: { value: new Col() }, uSkyT: { value: new Col() },
       uDeepN: { value: new Col() }, uShallowN: { value: new Col() },
       uSkyHN: { value: new Col() }, uSkyTN: { value: new Col() },
       uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU,
       uTurb: turbU, uGlow: glowU, uGlowI: glowIU, uWind: windU, uCrust: crustU,
       uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
-    vertexShader: `uniform vec4 uRift;uniform float uTime, uWind; varying vec3 vW;
+    vertexShader: `uniform vec4 uDraw,uRift;uniform float uTime, uWind; varying vec3 vW;
       ${BLAST_GLSL}
+      ${seabedGLSL}
       uniform vec2 uDecks;uniform float uSlip;
       float wave(vec2 p){ return sin(p.x*0.16+uTime*0.7)*0.16 + sin(p.y*0.21-uTime*0.9)*0.13 + sin((p.x+p.y)*0.11+uTime*0.5)*0.12; }
       void main(){ vec4 w = modelMatrix*vec4(position,1.0); vec2 q=abs(vec2(abs(w.x)-7.,w.z))-5.8;
@@ -10560,10 +10833,29 @@ function createThreeRenderer(THREE, host, cb) {
           float k=(distance(w.xz,uRift.xy)-r)/(1.+.034*r);
           rise+=uRift.w*(min(4.,.12*r)*exp(-k*k)-1.32*exp(-.24*(k+3.)*(k+3.)));
         }
+        if(uDraw.z>0.){
+          vec2 delta=w.xz-uDraw.xy;
+          float t=uDraw.z,s=uDraw.w;
+          float d=length(delta);
+          float edge=14.*smoothstep(.0,.58,t)*(1.-s);
+          float k=(d-edge)/(.73+.042*edge);
+          float pull=smoothstep(.44,1.,t)*(1.-smoothstep(1.41,1.65,t));
+          float wall=exp(-k*k)*(1.1+pull*.81)*smoothstep(0.,.32,t)*(1.-s*s);
+          float pit=exp(-.014*d*d)*pull;
+          rise+=wall-2.3*pit;
+          sheltered*=smoothstep(.12,.62,1.-smoothstep(.16,.5,t));
+        }
         sheltered=max(sheltered,uSlip*(1.-smoothstep(3.,7.,length(w.xz))));
+        if(uRift.z>.48){
+          float dry=drawOff(w.xz,uRift);
+          float d=distance(w.xz,uRift.xy);
+          float relief=-1.56-4.4*exp(-.04*d)+.36*cos(d*.78+1.5*sin(w.x*.34))+.14*sin(w.z*1.15);
+          rise=mix(rise,relief,dry);
+        }
         w.y+=mix(rise,clamp(rise*.15,-.025,.025),sheltered); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uSlip;uniform vec3 uGuide;uniform vec4 uKeels[10];uniform vec4 uRift,uClimate;uniform sampler2D uMirror,uSlope; uniform mat4 uMirrorVP; uniform vec4 uReef[3];uniform vec2 uDecks;uniform float uPlace,uDetail,uPerf;uniform vec4 uTouch; uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI, uWind, uCrust; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
+    fragmentShader: `uniform vec4 uDraw;uniform float uSlip;uniform vec3 uGuide;uniform vec4 uKeels[10];uniform vec4 uRift,uClimate;uniform sampler2D uMirror,uSlope; uniform mat4 uMirrorVP; uniform vec4 uReef[3];uniform vec2 uDecks;uniform float uPlace,uDetail,uPerf;uniform vec4 uTouch; uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI, uWind, uCrust; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
       ${BLAST_GLSL}
+      ${seabedGLSL}
       /* Value noise, for the crust path only. Cheap on purpose: it is two
          hashes and a smoothstep, and it is the whole basis of the vein
          network — a lava field is not a texture here, it is arithmetic. */
@@ -10791,6 +11083,21 @@ function createThreeRenderer(THREE, host, cb) {
         }
 
         col=mix(col,uFog,smoothstep(uFogNear,uFogFar,dist));
+        if(uDraw.z>0.){
+          vec2 delta=p-uDraw.xy;
+          float d=length(delta),angle=atan(delta.y,delta.x);
+          float t=uDraw.z,s=uDraw.w;
+          float front=14.*smoothstep(.0,.58,t)*(1.-s);
+          float k=(d-front+.25*ripple.x)/(.62+.04*front);
+          float crest=exp(-k*k)*smoothstep(0.,.26,t)*(1.-s);
+          float pull=smoothstep(.42,.94,t);
+          float foam=sin(d*3.3+26.*t+1.38*sin(angle*9.)+ripple.z);
+          float lines=pow(max(0.,cos(77.*angle+2.*sin(13.*angle)-d*.43-t*3.)),7.);
+          float run=exp(-.006*d*d)*pull;
+          col*=1.-.82*run;
+          col+=mix(vec3(1.75,.55,.07),vec3(.1,1.4,2.),pull)*crest*(.9+.46*foam);
+          col+=vec3(.073,.68,1.)*run*(lines*(.61+.36*foam)+.36*smoothstep(.78,.99,foam))*(1.-s);
+        }
         if(uRift.w>0.){
           float age=uRift.z,r=age*(12.+9.*age);
           vec2 off=p-uRift.xy;
@@ -10807,6 +11114,22 @@ function createThreeRenderer(THREE, host, cb) {
           hotSea=mix(hotSea,vec3(.58,.086,.041),smoothstep(173.,370.,dist));
           col=mix(col,hotSea,uRift.w*smoothstep(0.,.42,age));
         }
+        if(uRift.z>.48){
+          float dry=drawOff(p,uRift);
+          vec2 delta=p-uRift.xy;
+          float radius=length(delta),angle=atan(delta.y,delta.x+.0001);
+          float drift=vn(p*.13)+.31*vn(p*.49);
+          float ribs=radius*.78+5.*drift+.55*sin(angle*19.);
+          float ridge=.5+.5*cos(ribs);
+          float cracks=seam(p*.095+drift*.25)+.48*seam(.34*p);
+          float ember=1.-smoothstep(2.84,6.35,uRift.z);
+          vec3 rock=mix(vec3(.012,.012,.025),vec3(.087,.045,.052),ridge*.48+drift*.42);
+          rock+=vec3(.95,.116,.009)*cracks*(.15+ember*.88);
+          rock+=vec3(2.1,.37,.045)*exp(-radius*.071)*(.25+.75*ember)*(.52+.42*ridge);
+          float lip=4.*dry*(1.-dry)*(1.-smoothstep(3.4,5.7,uRift.z));
+          col=mix(col,rock,dry)+vec3(1.,.51,.13)*lip*(.31+1.87*ember)*(.68+.48*drift);
+        }
+
 
         gl_FragColor = vec4(col,1.0);
         #include <tonemapping_fragment>
@@ -11821,7 +12144,7 @@ function createThreeRenderer(THREE, host, cb) {
       missShade: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false, fog: false }),
       hitShade: new THREE.MeshBasicMaterial({ color: 0x5a0c06, transparent: true, opacity: 0.6, depthWrite: false, fog: false }),
       miss: new THREE.MeshBasicMaterial({ map: missTex, transparent: true, depthWrite: false, fog: false }),
-      hit: new THREE.MeshBasicMaterial({ map: hitTex, transparent: true, depthWrite: false, fog: false, depthTest: side !== 'player' }),
+      hit: new THREE.MeshBasicMaterial({ map: hitTex, transparent: true, depthWrite: false, fog: false, depthTest: true }),
     };
     return { side, group, rim, labels, title, markers, ships, mats, destroyed: false, marks: new Set(), cells: new Map(), sunkMarks: new Set(),
       recon: new Map(), sweeps: new Map() };
@@ -12566,6 +12889,219 @@ function createThreeRenderer(THREE, host, cb) {
      its own rounds leave from. In that case the interceptor comes up out of
      the formation near the aimed cell and no further is said.
      -------------------------------------------------------------------- */
+  // Effects share the renderer clock, so hit-stop, cancellation and replay
+  // affect the camera, geometry and sound cues on the same frame.
+  function sequence(name,seconds,build){
+    const d=deferred(),g=new THREE.Group();g.name=name;scene.add(g);
+    const pose=build(g);let age=0;
+    const dispose=()=>{scene.remove(g);disposeObject(g);d.resolve()};
+    addAnim({update(dt){
+      age+=dt;pose(age);
+      if(age<seconds)return false;
+      dispose();return true;
+    },cancel:dispose});
+    return d.p;
+  }
+  function luminous(g,geo,color,glow=false){
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,fog:false,side:THREE.DoubleSide,
+      transparent:glow,depthWrite:!glow,toneMapped:false,blending:glow?THREE.AdditiveBlending:THREE.NormalBlending}));
+    g.add(m);return m;
+  }
+  function strikeFrame(p,style="special",solar=false){
+    const nd=p.clone().project(camera),r=canvas.getBoundingClientRect();
+    if(Math.abs(nd.z)<1)cb.fx('impact',{kind:style,solar,x:r.left+(nd.x+1)*r.width*.5,y:r.top+(1-nd.y)*r.height*.5});
+  }
+  function fireSkin(cool){
+    return new THREE.ShaderMaterial({
+      uniforms:{cool:{value:cool?1:0},age:{value:0}},
+      vertexShader:`uniform float age;
+        varying vec3 n,eye;varying float flare;
+        void main(){
+          vec3 p=position;
+          float t=age*7.;
+          flare=.57*sin(8.*p.x+5.*p.z+t)*cos(p.y*11.-t)+.43*sin(15.*p.z+t-9.*p.x);
+          p*=1.+.24*flare;
+          vec4 mv=modelViewMatrix*vec4(p,1.);
+          eye=-mv.xyz;n=normalMatrix*normal;
+          gl_Position=projectionMatrix*mv;
+        }`,
+      fragmentShader:`varying vec3 n,eye;varying float flare;uniform float cool;
+        void main(){
+          float f=dot(normalize(n),normalize(eye))+.28*flare;
+          vec3 c=mix(vec3(.95,.083,.009),vec3(.04,.20,.79),cool);
+          c=mix(c,mix(vec3(1.,.47,.024),vec3(.03,.72,1.),cool),step(.24,f));
+          c=mix(c,mix(vec3(1.,.89,.29),vec3(.41,.98,1.),cool),step(.56,f));
+          c=mix(c,vec3(1.,.99,.93),step(.77,f));
+          gl_FragColor=vec4(c,1.);
+        }`
+    });
+  }
+
+  // The interceptor cuts across the flight path first. The second warhead
+  // vents through the breach, throwing a fan of hot metal into the slipstream.
+  function airburst(kill,pan){
+    const st=cb.settings(),delay=.205;
+    strikeFrame(kill);
+    if(st.bulletTime)hitStop(.085);
+    return sequence('Aegis • double detonation',1.88,g=>{
+      g.position.copy(kill);
+      const view=new THREE.Group();view.quaternion.copy(camera.quaternion);g.add(view);
+      const disc=luminous(view,new THREE.TorusGeometry(1,.023,6,100),0xbfffff);
+      disc.rotation.set(1.22,.18,-.48,'ZXY');
+      const slash=luminous(view,new THREE.OctahedronGeometry(1),0xe9ffff);
+      slash.rotation.z=-.47;
+      const core=new THREE.Group();view.add(core);
+      const skin=fireSkin(false),geo=new THREE.IcosahedronGeometry(1,5);
+      for(let i=0;i<13;i++){
+        const lobe=new THREE.Mesh(geo,skin),a=i*2.4;
+        lobe.position.set(Math.cos(a)*.86,Math.sin(a)*.71,Math.sin(3*a)*.45);
+        if(!i)lobe.position.setScalar(0);
+        lobe.scale.setScalar(i?.43+.23*Math.cos(a*2)**2:1.04);core.add(lobe);
+      }
+      const jets=[],N=st.perf?17:29,steps=28;
+      const shard=new THREE.OctahedronGeometry(1);
+      for(let i=0;i<N;i++){
+        const angle=i*2.39996+.14*Math.sin(i*7),wide=i%3===0;
+        const span=wide?4.6+i%4:2.1+(i*1.78)%3.3;
+        const pts=[];
+        for(let j=0;j<=steps;j++){
+          const u=j/steps,a=angle+.11*Math.sin(u*5+i)+.018*Math.sin(u*23+i*43);
+          pts.push(new V3(Math.cos(a)*span*u*1.25,Math.sin(a)*span*u-1.8*u*u,
+            Math.sin(i*7)*u*2+.12*Math.sin(13*u)));
+        }
+        const curve=new THREE.CatmullRomCurve3(pts);
+        const rail=luminous(view,new THREE.TubeGeometry(curve,steps,wide?.045:.022,5,false),wide?0xff5b20:0xffcc65);
+        const tip=luminous(view,shard,wide?0xffed97:0xfff9d7);
+        jets.push({rail,tip,curve,wide,delay:delay+.012*(i%6),life:.74+.13*(i%6)});
+      }
+      let second=false;
+      return t=>{
+        const k=phaseRamp(t,0,.115)*(1-phaseRamp(t,.12,.32));
+        slash.scale.set(7*k,.125*k,.13*k);
+        disc.scale.setScalar(.3+12*t);disc.visible=t<.34;
+        if(!second&&t>=delay){
+          second=true;cb.fx('aegis-secondary',{pan});shake(.55);
+          if(st.flashes){flashLight(kill,80,.44,0xffb732,19);lightSpears(kill,{len:7,n:12,opacity:.64,color:0xffe28c,life:.39})}
+          boomShell(kill,{r:7,life:.64,flat:.86,color:0xffdc9f,opacity:.23});
+          flashSprite(kill,starTex,{S:5,life:.47,color:0xffce67,opacity:.74});
+        }
+        const a=t-delay;
+        skin.uniforms.age.value=t;
+        core.scale.setScalar(.36*k+1.22*phaseRamp(a,0,.16)*(1-phaseRamp(a,.36,1.02)));
+        core.visible=core.scale.x>.01;core.position.y=Math.max(0,a)*.64;
+        for(const j of jets){
+          const u=(t-j.delay)/j.life;
+          j.tip.visible=j.rail.visible=u>0&&u<1;
+          if(!j.tip.visible)continue;
+          const head=1-(1-u)**2.4,tail=phaseRamp(u,.15,1);
+          const begin=Math.floor(tail*steps),end=Math.ceil(head*steps);
+          j.rail.geometry.setDrawRange(30*begin,30*Math.max(0,end-begin));
+          j.curve.getPointAt(head,j.tip.position);
+          j.tip.rotation.set(u*14,u*8,7*u);
+          const w=(j.wide?.19:.11)*(1-u*u);j.tip.scale.set(w,w*1.95,w);
+          j.rail.position.y=-1.5*u*u;
+          j.tip.position.y+=j.rail.position.y;
+        }
+      };
+    });
+  }
+  // Concentric wheels, compass teeth, hanging lances and branching arcs.
+  // The camera begins below the gate and follows its fall to the waterline.
+  function tribunal(mid,pts){
+    const st=cb.settings(),gold=0xffbc45,ivory=0xfff6be;
+    const impact=1.67,step=.18,last=impact+step*(pts.length-1);
+    const v=new V3(),q=new V3();
+    let clock=0;
+    if(st.finisherCam)startCine(o=>{
+      const a=-.85+.34*clock,u=phaseRamp(clock,.73,impact+.28);
+      const d=(21.8-u*10.4+phaseRamp(clock,last,last+.72)*3.8)/Math.min(1,Math.max(.59,camera.aspect*1.22));
+      o.pos.set(mid.x+Math.sin(a)*d,2.75+u*4.8,mid.z+Math.cos(a)*d);
+      o.look.copy(mid);o.look.y=6.15-u*5.38;
+    },-.05);
+    return sequence('Act of God • Judgment',last+1.18,g=>{
+      g.position.copy(mid);
+      const gate=new THREE.Group();g.add(gate);gate.position.y=10;
+      const wheels=[];
+      for(let j=0;j<4;j++){
+        const band=new THREE.Group();gate.add(band);wheels.push(band);
+        const r=[1.53,2.7,3.83,4.18][j],n=[8,12,36,12][j];
+        const trim=luminous(band,new THREE.TorusGeometry(r,j===3?.069:.039,6,112),j%2?gold:ivory);
+        trim.rotation.x=Math.PI/2;
+        const teeth=new THREE.OctahedronGeometry(1);
+        for(let i=0;i<n;i++){
+          const m=luminous(band,teeth,i%3?ivory:gold),a=i*6.283185/n;
+          m.position.set(Math.sin(a)*r,0,Math.cos(a)*r);
+          m.rotation.y=a;m.scale.set(j===3?.14:.073,j===3?.59:.14,i%3===0?.49:.18);
+        }
+        if(j===1)for(let i=0;i<2;i++){
+          const tr=luminous(band,new THREE.TorusGeometry(r,.032,4,3),ivory);
+          tr.rotation.order='YXZ';tr.rotation.set(1.5708,i*Math.PI,0);
+        }
+      }
+      const rays=[],points=[],arcs=[];
+      for(let i=0;i<28;i++){
+        const a=i*2.39996,r=3.96;
+        const ray=luminous(g,new THREE.CylinderGeometry(.16,.013,1,5,1,true),gold,true);
+        ray.position.set(r*Math.sin(a),0,r*Math.cos(a));rays.push(ray);
+      }
+      pts.forEach((p,i)=>{
+        const shaft=luminous(g,new THREE.CylinderGeometry(.102,.052,1,8),0xffffde);
+        const blade=luminous(g,new THREE.OctahedronGeometry(1),ivory);
+        const glow=luminous(g,new THREE.CylinderGeometry(.48,.155,1,8),0xffa728,true);
+        points.push({shaft,blade,glow,p,fired:false});
+        for(const k of [-1,1]){
+          const path=[];
+          for(let j=0;j<=16;j++){
+            const a=j/16,w=Math.sin(a*Math.PI);
+            path.push(new V3((p.x-mid.x)*(1-a)+k*a*2.77+rnd(-.77,.77)*w,a*10,(p.z-mid.z)*(1-a)+rnd(-.81,.81)*w));
+          }
+          arcs.push({m:luminous(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),36,.037,4,false),0xffe49a),i});
+        }
+      });
+      const sunOrb=luminous(g,new THREE.IcosahedronGeometry(1,3),0xfffecc);
+      sunOrb.position.y=10;
+      ring(mid,{r1:5,life:1.25,color:gold,opacity:.92});
+      if(st.flashes)flashSprite(mid.clone().add(new V3(0,10,0)),flareTex,{S:16,life:1.36,opacity:.64,color:gold});
+      return t=>{
+        clock=t;
+        const open=phaseRamp(t,0,.64)*(1-phaseRamp(t,last+.15,last+.91));
+        gate.scale.setScalar(open);sunOrb.scale.setScalar(open*(.38+.83*phaseRamp(t,.48,1.55)));
+        wheels.forEach((m,i)=>{m.rotation.y=(i%2?-1:1)*(t*.59+2*phaseRamp(t,.68,1.72));m.position.y=(i-2)*.39});
+        rays.forEach((m,i)=>{
+          m.scale.y=open*(4.8+2.8*Math.sin(i*7+t*2));m.position.y=10-.5*m.scale.y;
+          m.material.opacity=open*.42;
+        });
+        for(const {m,i} of arcs){const a=t-impact-step*i;m.visible=a>-.13&&a<.34;m.rotation.y=Math.sin(a*25)*.064}
+        points.forEach((f,i)=>{
+          const a=t-impact-step*i,h=10*(1-phaseRamp(a,-.58,0)),l=Math.max(.01,10-h);
+          const width=phaseRamp(a,-.72,-.5)*(1-phaseRamp(a,.055,.64));
+          for(const m of [f.shaft,f.glow]){
+            m.position.set(f.p.x-mid.x,10-l*.5,f.p.z-mid.z);
+            m.scale.set(width,l,width);m.visible=width>.001;
+          }
+          f.glow.material.opacity=.68;
+          f.blade.position.copy(f.shaft.position);f.blade.position.y=h;
+          f.blade.scale.set(width*.19,width*1.29,width*.19);
+          if(!f.fired&&a>=0){
+            f.fired=true;
+            const final=i===pts.length-1;
+            cb.fx('judge-hit',{pan:clamp(f.p.x/9,-1,1)*.55,last:final});
+            explosion(f.p,{scale:final?1.58:1.03,big:final,water:final?1.36:.61});
+            if(final){
+              strikeFrame(mid,'special',true);if(st.bulletTime)hitStop(.15);
+              boomShell(mid,{r:7.2,life:.89,color:ivory,flat:.38,opacity:.44});
+              if(st.flashes)lightSpears(mid,{n:19,len:11,color:gold,life:.76,opacity:.82});
+              for(let j=0;j<34;j++){
+                const a=j*2.4;v.set(Math.sin(a)*4.7,0,Math.cos(a)*4.7);
+                A.spawn({p:q.copy(mid).add(v),v:v.multiplyScalar(.24).setY(rnd(3,11)),life:1.16,s0:.23,s1:.06,c0:cc(ivory),c1:cc(gold),a0:1,a1:0,grav:-11});
+              }
+            }
+          }
+        });
+      };
+    });
+  }
+
   async function intercept({ target, r, c, from = [] }) {
     const ep = epoch, rm = cb.reducedMotion(), ST = cb.settings();
     const to = cellWorld(target, r, c); to.y = TOP + 0.05;
@@ -12591,7 +13127,15 @@ function createThreeRenderer(THREE, host, cb) {
     pad.y = TOP + 0.44;                                    // off a deck, not out of the sea
     const IN = (rm ? 0.95 : 1.4) + dist * 0.014;
     const pan = clamp(kill.x / 9, -1, 1) * 0.55;
-    if (ST.hitCam) startCine(o => {
+    const full=ST.cinemaFx&&!rm;
+    if (ST.hitCam&&full) startCine(o=>{
+      const k=phaseRamp(cine.t,.12,IN+.36),retreat=phaseRamp(cine.t,IN+.63,IN+1.98);
+      const angle=(target==='player'?-1:1)*(.66-.57*k+.38*retreat);
+      const d=(16.8-7.6*k+6.6*retreat)/Math.min(1,Math.max(.47,camera.aspect*1.25));
+      o.pos.set(kill.x+Math.sin(angle)*d,kill.y-4.6+3.82*k+retreat*2,kill.z+Math.cos(angle)*d);
+      o.look.copy(kill);o.look.y-=1.44*(1-k);
+    },.045);
+    else if (ST.hitCam) startCine(o => {
       o.pos.set(kill.x + (target === 'player' ? -8.5 : 8.5), TOP + (rm ? 5.2 : 7.2), kill.z + (rm ? 8 : 10));
       o.look.copy(kill);
     }, rm ? 0 : 0.08);
@@ -12619,7 +13163,14 @@ function createThreeRenderer(THREE, host, cb) {
     if (disposed || ep !== epoch) return;
     const K = rm ? 0.5 : 1;
     cb.fx && cb.fx('icept-kill', { pan });
-    flashLight(kill, 26, 0.4, 0xd4e2ff, 12);
+    if(full){
+      if(ST.flashes)flashLight(kill,54,.34,0x75e7ff,16);
+      shake(.34);boomRing(kill,{r:5.6,life:.43,color:0x8efaff,opacity:.8});
+      await airburst(kill,pan);
+      if(!disposed&&ep===epoch)endCine();
+      return;
+    }
+    if(ST.flashes)flashLight(kill, 26, 0.4, 0xd4e2ff, 12);
     boomShell(kill, { r: 4.2 * K, life: 0.45, color: 0xdfe8ff, opacity: 0.5, flat: 0.92 });
     boomRing(kill, { r: 7 * K, life: 0.5, color: 0xeef4ff, opacity: 0.8 });
     flashSprite(kill, starTex, { S: 5.4 * K, life: 0.4, color: 0xe6eeff, opacity: 0.85, spin: 0.8 });
@@ -12849,7 +13400,7 @@ function createThreeRenderer(THREE, host, cb) {
    * @param {{target:string,r:number,c:number,outcome:string,cells:number[][]}} o
    *   `cells` is every cell of the hull it took, empty when it took nothing.
    */
-  async function judgment({ target, r, c, outcome, cells = [] }) {
+  async function judgment({ target, r, c, outcome, cells = [], shipId = null }) {
     const ep = epoch, rm = cb.reducedMotion(), ST = cb.settings();
     const took = outcome !== 'miss' && cells.length > 0;
     // Nearest the guess first, then out along her.
@@ -12857,6 +13408,14 @@ function createThreeRenderer(THREE, host, cb) {
       .sort((a, b) => (Math.abs(a[0] - r) + Math.abs(a[1] - c)) - (Math.abs(b[0] - r) + Math.abs(b[1] - c)));
     const pts = hull.map(([rr, cc]) => { const p = cellWorld(target, rr, cc); p.y = TOP + (target === 'player' && took ? 0.3 : 0.06); return p; });
     const mid = new V3(); for (const p of pts) mid.add(p); mid.divideScalar(pts.length);
+    if(took&&!rm&&ST.cinemaFx){
+      const victim=shipObjs[target][shipId];if(victim)victim.root.visible=true;
+      await tribunal(mid,pts);
+      if(ep===epoch&&!disposed&&cine&&ST.finisherCam){
+        cine.fn=o=>{o.pos.set(mid.x+6.4,9,mid.z+10);o.look.copy(mid)};
+      }
+      return;
+    }
     /* High, and off to one side rather than straight down. The only thing worth
        framing is that they come out of nothing, so the shot has to hold sky. */
     if (ST.finisherCam) startCine(o => {
@@ -13656,9 +14215,9 @@ function createThreeRenderer(THREE, host, cb) {
     const cx = (s.horiz ? s.c + (s.len - 1) / 2 : s.c) - 4.5, cz = (s.horiz ? s.r : s.r + (s.len - 1) / 2) - 4.5;
     g.position.set(cx, TOP + 0.03, cz); if (!s.horiz) g.rotation.y = -Math.PI / 2;
     const pg = new THREE.PlaneGeometry(s.len - 0.06, 0.94); pg.rotateX(-Math.PI / 2);
-    const plate = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: sunkTex(s.name, s.len), transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, fog: false }));
+    const plate = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: sunkTex(s.name, s.len), transparent: true, opacity: 0.9, depthWrite: false, depthTest: true, fog: false }));
     plate.renderOrder = 5; g.add(plate);
-    const fm = new THREE.MeshBasicMaterial({ color: 0xc24452, fog: false, transparent: true, opacity: 0.8, depthTest: false });
+    const fm = new THREE.MeshBasicMaterial({ color: 0xc24452, fog: false, transparent: true, opacity: 0.8, depthTest: true, depthWrite: false });
     const w = s.len;
     for (const [bw, bd, x, z] of [[w + 0.04, 0.04, 0, 0.49], [w + 0.04, 0.04, 0, -0.49], [0.04, 1.02, w / 2, 0], [0.04, 1.02, -w / 2, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, bd), fm); b.position.set(x, 0.02, z); b.renderOrder = 5; g.add(b); }
     B.markers.add(g);
@@ -13728,10 +14287,10 @@ function createThreeRenderer(THREE, host, cb) {
       o.look.copy(arcC).lerp(shot.pos, 0.68);
     };
   }
-  async function fire({ target, r, c, outcome, finisher, shipId = null, label = '' }) {
+  async function fire({ target, r, c, outcome, finisher, shipId = null, label = '', origin=null, remember=null }) {
     const ep = epoch, to = cellWorld(target, r, c);
     to.y = target === 'player' && outcome !== 'miss' ? TOP + 0.32 : TOP + 0.05;
-    const from = launchPoint(target), dist = from.distanceTo(to);
+    const from = origin?new V3(...origin):launchPoint(target), dist = from.distanceTo(to);remember?.(from.toArray());
     const ST = cb.settings();
     if (!finisher) {
       const hit = outcome !== 'miss', peak = 4.5 + dist * 0.32;
@@ -13790,8 +14349,106 @@ function createThreeRenderer(THREE, host, cb) {
     explosion(to, { scale: 1.5, big: true, water: 1.25 });     // the strike that finishes a hull moves real water
     if (cine) { const t0 = cine.t; cine.fn = o => impactPose(o, rm ? 0 : (cine.t - t0) * 0.16); }
   }
-  function sink(side, s) {
-    const d = deferred(), o = shipObjs[side][s.id];
+  // Partition the actual ship in world space, preserving paint and fittings.
+  // Each batch pivots around its own centre. Never modify the shared fleet mesh.
+  function hullFragments(group,model,mid,s){
+    model.updateWorldMatrix(true,true);
+    const batches=new Map(),p=new V3(),tri=[new V3(),new V3(),new V3()];
+    model.traverseVisible(m=>{
+      if(!m.isMesh||!m.material.color||m.material.opacity<.65)return;
+      const {index,attributes}=m.geometry,vertices=attributes.position,col=m.material.color;
+      for(let i=0;i<(index?index.count:vertices.count);i+=3){
+        p.setScalar(0);
+        for(let j=0;j<3;j++){
+          tri[j].fromBufferAttribute(vertices,index?index.getX(i+j):i+j).applyMatrix4(m.matrixWorld);
+          p.add(tri[j]);
+        }
+        // Long deck decals would bridge multiple broken sections.
+        if(tri[0].distanceToSquared(tri[1])>1.5||tri[1].distanceToSquared(tri[2])>1.5||tri[2].distanceToSquared(tri[0])>1.5)continue;
+        p.divideScalar(3).sub(mid);
+        const id=Math.floor((s.horiz?p.x:p.z)*2)*2+Number((s.horiz?p.z:p.x)>0);
+        if(!batches.has(id))batches.set(id,{v:[],c:[]});
+        const b=batches.get(id);
+        for(const v of tri){b.v.push(v.x,v.y,v.z);b.c.push(col.r,col.g,col.b)}
+      }
+    });
+    const metal=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.67,side:THREE.DoubleSide});
+    return Array.from(batches.values(),b=>{
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(b.v,3));
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
+      geo.computeVertexNormals();geo.computeBoundingBox();
+      const point=geo.boundingBox.getCenter(new V3());
+      geo.translate(-point.x,-point.y,-point.z);
+      const mesh=new THREE.Mesh(geo,metal);
+      group.add(mesh);mesh.visible=false;
+      const v=point.clone().sub(mid);v.y=0;v.normalize().multiplyScalar(rnd(1.2,3.6));v.y=rnd(3.1,7.2);
+      return {mesh,v,point,spin:new V3(rnd(-8,8),rnd(-5,5),rnd(-7,7))};
+    });
+  }
+  async function judgmentBreak(side,s,o){
+    const ep=epoch,st=cb.settings(),mid=o.root.getWorldPosition(new V3());
+    mid.y=TOP+.18;
+    const cells=shipCells(s.r,s.c,s.len,s.horiz);
+    const pts=cells.map(([r,c])=>{const p=cellWorld(side,r,c);p.y=mid.y;return p});
+    if(st.finisherCam)startCine(v=>{
+      const k=phaseRamp(cine.t,0,1.75),a=(s.horiz?.38:1.19)+.44*k;
+      const d=(6.5+3.5*k)/Math.min(1,Math.max(.53,camera.aspect*1.25));
+      v.pos.set(mid.x+d*Math.sin(a),mid.y+3.5+3*k,mid.z+d*Math.cos(a));
+      v.look.copy(mid);v.look.y+=.72*(1-k);
+    });
+    await sequence('Judgment • hull rupture',2.42,g=>{
+      const parts=hullFragments(g,o.model,mid,s),lobes=[],skin=fireSkin(false);
+      const geo=new THREE.IcosahedronGeometry(1,4);
+      pts.forEach((p,i)=>{
+        const m=new THREE.Mesh(geo,skin);m.position.copy(p);m.visible=false;g.add(m);
+        lobes.push({m,p,at:.36+.055*Math.abs(i-(pts.length-1)/2),live:false});
+      });
+      let broken=false;
+      return t=>{
+        if(t>=.36&&!broken){
+          broken=true;o.root.visible=false;
+          for(const f of fires)if(f.side===side&&cells.some(([r,c])=>r===f.r&&c===f.c)){
+            f.sunk=true;f.sprites.forEach(x=>x.visible=false);f.glow.visible=false;
+          }
+          cb.fx('judge-hit',{pan:clamp(mid.x/9,-1,1)*.55,last:true});
+          strikeFrame(mid,'special',true);shake(.58);
+          if(st.bulletTime)hitStop(.07);
+          explosion(mid,{scale:1.12,big:true,water:st.waterFx?1.25:0});
+          boomRing(mid,{r:7,life:.82,color:0xffdf85,opacity:.79});
+          if(st.flashes)lightSpears(mid,{n:17,len:6.2,color:0xffec96,life:.42,opacity:.76});
+        }
+        const a=t-.36;
+        if(a<0)return;
+        skin.uniforms.age.value=a;
+        for(const f of lobes){
+          const b=t-f.at;if(b<0)continue;
+          if(!f.live){f.live=true;ignition(f.p,.83,false);if(st.waterFx)waterBlast(f.p,.39)}
+          const k=phaseRamp(b,0,.18)*(1-phaseRamp(b,.39,1.12));
+          f.m.visible=k>.01;f.m.position.y=mid.y+b*1.62;f.m.rotation.y=2*b;
+          f.m.scale.set(k*.89,k*(1.14+.38*Math.cos(f.at*49)),k*.89);
+        }
+        for(const f of parts){
+          const m=f.mesh;m.position.copy(f.point).addScaledVector(f.v,a);m.position.y-=4.95*a*a;
+          m.visible=m.position.y>TOP-.14;m.rotation.set(f.spin.x*a,f.spin.y*a,f.spin.z*a);
+          if(!m.visible&&!f.landed&&a>.33){
+            f.landed=true;
+            if(st.waterFx)ring(new V3(m.position.x,TOP+.06,m.position.z),{color:0xbffaff,r1:.74,life:.58,opacity:.65});
+          }
+        }
+      };
+    });
+    if(ep!==epoch||disposed)return;
+    markSunk(side,s);endCine();
+  }
+
+  function sink(side, s, judged=false) {
+    const o=shipObjs[side][s.id];
+    if(o&&!disposed&&judged&&cb.settings().cinemaFx&&!cb.reducedMotion()){
+      o.root.visible=true;o.sunk=true;
+      return judgmentBreak(side,s,o);
+    }
+    const d=deferred();
     if (!o || disposed) { d.resolve(); return d.p; }
     o.root.visible = true; o.sunk = true;
     const wp = o.root.getWorldPosition(new V3()); wp.y = TOP + 0.35;
@@ -13920,8 +14577,185 @@ function createThreeRenderer(THREE, host, cb) {
     });
   }
 
+  // World-space sea tiles. Each face retains the theatre's water colour
+  // with an ink bevel and foam on its rim, independent of camera rotation.
+  function breakers(parent,n){
+    const mat=new THREE.ShaderMaterial({
+      uniforms:{cold:{value:new Col(0x0a729b)},heat:{value:0}},
+      vertexShader:`varying vec2 st;varying vec3 N;varying float seed;
+        void main(){
+          st=uv;N=normalize(mat3(instanceMatrix)*normal);
+          seed=fract(float(gl_InstanceID)*.618034);
+          gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`varying vec2 st;varying vec3 N;varying float seed;
+        uniform vec3 cold;uniform float heat;
+        void main(){
+          vec2 edge=min(st,1.-st);
+          float d=min(edge.x,edge.y);
+          float face=dot(normalize(N),normalize(vec3(.34,1.,.58)));
+          vec3 shadow=vec3(.008,.032,.083);
+          vec3 body=mix(cold,vec3(.08,.67,.84),.17+.57*seed);
+          body=mix(shadow,body,.21+.71*step(.12,face));
+          body=mix(body,vec3(.64,.985,1.),.68*step(.67,face));
+          body=mix(body,vec3(1.,.32,.035),heat*(.22+.43*max(face,0.)));
+          float rim=1.-smoothstep(.018,.036,d);
+          body=mix(body,mix(vec3(.57,.96,1.),vec3(1.,.93,.55),heat),rim*.79);
+          gl_FragColor=vec4(body,1.);
+        }`
+    });
+    const blocks=new THREE.InstancedMesh(new THREE.BoxGeometry(),mat,n);
+    blocks.frustumCulled=false;blocks.name='Ocean fragments';parent.add(blocks);
+    const ob=new THREE.Object3D();
+    const cast=(x,y,z,size,pitch,yaw,roll)=>{
+      ob.position.set(x,y,z);ob.scale.setScalar(size);ob.rotation.set(pitch,yaw,roll);
+      ob.updateMatrix();blocks.setMatrixAt(blocks.count++,ob.matrix);
+    };
+    return {begin(h){blocks.count=0;mat.uniforms.heat.value=h},cast,
+      end(){blocks.instanceMatrix.needsUpdate=true}};
+  }
+  function foldSea(to,target){
+    const group=new THREE.Group();scene.add(group);group.position.copy(to);
+    group.name='Drawdown';
+    const field=boards[target],b=field.group,initial=b.position.clone();
+    field.markers.visible=field.title.visible=false;
+    const camStart=cam.g.t.clone(),radius=cam.g.rad;
+    const make=(geo,color)=>{
+      const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,fog:false,side:THREE.DoubleSide}));
+      group.add(m);return m;
+    };
+    const heart=make(new THREE.IcosahedronGeometry(1,4),0xffffff);
+    const pulseTime={value:0};
+    heart.material.dispose();
+    heart.material=new THREE.ShaderMaterial({
+      uniforms:{pulseTime},
+      vertexShader:`uniform float pulseTime;varying float f;varying vec3 n,eye;
+        void main(){
+          vec3 p=position;
+          float t=pulseTime*9.;
+          float a=sin(p.x*12.+t)*cos(p.y*10.-t)+.43*sin(p.z*15.+p.y*8.+t);
+          f=a*(1.-smoothstep(.32,.8,pulseTime));
+          vec4 mv=modelViewMatrix*vec4(p*(1.+.048*f),1.);
+          n=normalMatrix*normal;eye=-mv.xyz;
+          gl_Position=projectionMatrix*mv;
+        }`,
+      fragmentShader:`uniform float pulseTime;varying float f;varying vec3 n,eye;
+        void main(){
+          float x=dot(normalize(n),normalize(eye))+.18*f;
+          vec3 c=mix(vec3(1.,.17,.016),vec3(1.,.66,.08),smoothstep(.24,.26,x));
+          c=mix(c,vec3(1.,1.,.88),smoothstep(.46,.48,x));
+          vec3 core=mix(vec3(.44,.99,1.),vec3(.018,.032,.17),smoothstep(.0,.41,x));
+          core+=vec3(.03,.35,.72)*(1.-smoothstep(.12,.16,x));
+          c=mix(c,core,smoothstep(.36,.73,pulseTime));
+          c=mix(c,vec3(.88,1.,1.),smoothstep(1.37,1.55,pulseTime));
+          gl_FragColor=vec4(c,1.);
+        }`
+    });
+    const corona=make(new THREE.SphereGeometry(1,48,28),0xff9822);
+    corona.material.side=THREE.BackSide;
+    const hoops=Array.from({length:4},(_,i)=>make(new THREE.TorusGeometry(1,.009+i*.002,5,104,i===0?6.283:5.38),0xfff3c1));
+    const count=cb.settings().perf?88:Math.ceil(104+116*PQ);
+    const ice=breakers(group,count);
+    const streaks=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,4),new THREE.MeshBasicMaterial({color:0xd5fcff,fog:false}),72);
+    group.add(streaks);streaks.frustumCulled=false;
+    const aux=new THREE.Object3D(),up=new V3(0,1,0),dir=new V3();
+    const chips=Array.from({length:count},(_,i)=>{
+      const a=i*2.399963,d=1.7+Math.sqrt((i+.5)/count)*12.4;
+      return {a,d,h:1.1+4.8*(.5+.5*Math.sin(i*175.1)),size:(.39+.34*Math.sin(i*30.77))*(i%7===0?1.8:1)};
+    });
+    shake(.53);
+    if(cb.settings().flashes){
+      flashLight(to,410,.56,0xffbb63,38);
+      flashSprite(to,starTex,{S:15,life:.37,color:0xfff4c1,spin:.52});
+    }
+    boomShell(to,{r:11,life:.51,color:0xffb54b,opacity:.39,flat:.65});
+    ring(to,{r1:14,life:.62,color:0xffe7a2});
+    ignition(to,1.1,true);
+    return pressureBeat(anims,cb,(t,pull)=>{
+      const rise=phaseRamp(t,0,.38),cold=phaseRamp(t,.37,.78);
+      const r=rise*(4.28-4.03*pull),h=.24+rise*1.54;
+      drawU.value.set(to.x,to.z,t,pull);
+      heart.position.y=corona.position.y=h;
+      heart.scale.setScalar(r);corona.scale.setScalar(r*1.085);
+      pulseTime.value=t;
+      corona.material.color.copy(cc(0xff6014)).lerp(cc(0x69faff),cold);
+      hoops.forEach((m,i)=>{
+        const f=phaseRamp(t,i*.048,.51+i*.044);
+        m.position.y=h;m.scale.setScalar(f*((7+i*1.75)*(1-pull)+.49+i*.11));
+        m.rotation.set(1.57+(i-1.5)*.39,i*1.49+t*.32,t*(i%2?1:-1)*2.3+i);
+        m.material.color.copy(cc(0xffde8b)).lerp(cc(i%2?0x9afcff:0xffffff),cold);
+      });
+      const s=phaseRamp(t,.72,1.5);
+      // Draw only the defeated field into the core. Keep its layout untouched.
+      if(t>.72){
+
+        b.position.copy(initial).lerp(to,s);b.position.y=h*s;
+        b.scale.setScalar(Math.max(.0001,1-s));
+        b.visible=s<.999;
+      }
+      if(!manualPan)cam.g.t.copy(camStart).lerp(to,phaseRamp(t,0,.51)).y+=1.1*rise;
+      if(!manualZoom)cam.g.rad=radius+(Math.min(radius,26/Math.min(1,camera.aspect))-radius)*phaseRamp(t,.1,1.51);
+      ice.begin(1-cold);
+      for(const c of chips){
+        const lift=phaseRamp(t,c.d*.032,.55+c.d*.019),u=phaseRamp(t,.51+c.d*.018,1.49+c.d*.005);
+        if(lift<=0||u>=1)continue;
+        const angle=c.a+u*1.02,dist=c.d*(1-u)+lift*(1-u)*1.7;
+        const y=(lift*c.h+.34*Math.sin(c.a+t*8))*(1-u)+h*u;
+        ice.cast(dist*Math.cos(angle),y,dist*Math.sin(angle),c.size*lift*(1-u*u),t*1.7+c.a,c.a+u*3,t*2.6);
+      }
+      ice.end();
+      streaks.visible=t>.56&&t<1.55;
+      if(streaks.visible){
+        for(let i=0;i<72;i++){
+          const a=i*2.39996+pull*.56,v=(i*.618+t*1.8)%1,d=(1-v)*14*(1-pull)+r;
+          dir.set(Math.cos(a),.4+.53*Math.sin(13*i),Math.sin(a)).normalize();
+          aux.position.copy(dir).multiplyScalar(d);aux.position.y+=h;
+          aux.quaternion.setFromUnitVectors(up,dir);
+          aux.scale.set(.03,(1-pull)*3.36*Math.sin(v*Math.PI),.03);aux.updateMatrix();streaks.setMatrixAt(i,aux.matrix);
+        }
+        streaks.instanceMatrix.needsUpdate=true;
+      }
+    },()=>{
+      drawU.value.set(0,0,0,0);scene.remove(group);disposeObject(group);
+      b.position.copy(initial);b.scale.setScalar(1);b.visible=true;
+      for(const part of b.children)part.visible=false;
+      field.folded=true;
+    });
+  }
+
+  // Fire sends the same sea back out. Solve the wave equation for arrival
+  // at each patch, then launch the pieces and mark their splashdown.
+  function sprayFront(root,pos){
+    const count=cb.settings().perf?112:Math.ceil(120+196*PQ);
+    const batch=breakers(root,count);
+    const bits=Array.from({length:count},(_,i)=>{
+      const a=i*2.399963,r=8+55*((i*.75487766)%1)**1.54;
+      const vy=7+14*(.5+.5*Math.sin(i*47.45)),vx=3+6*(i*.328%1);
+      const lifetime=vy/8;
+      return {a,r,vy,vx,lifetime,start:(Math.sqrt(36+9*r)-6)/9,
+        size:(.52+1.75*(i*.601%1))*(i%8===0?1.58:1),hit:false};
+    });
+    return t=>{
+      batch.begin(.67*(1-phaseRamp(t,.93,2.6)));
+      for(const f of bits){
+        const a=t-f.start;
+        if(a<0||f.hit)continue;
+        const r=f.r+f.vx*Math.min(a,f.lifetime),x=pos.x+r*Math.cos(f.a),z=pos.z+r*Math.sin(f.a);
+        if(a>=f.lifetime){
+          f.hit=true;
+          if(f.size>1.96&&t<.48+(Math.sqrt(30.25+8*r)-5.5)/8)ring(new V3(x,.15,z),{color:0x9ce6ff,r1:f.size*2.4,life:.79,opacity:.76});
+          continue;
+        }
+        const h=a*(f.vy-8*a),s=f.size*phaseRamp(a,0,.14)*(1-phaseRamp(a/f.lifetime,.46,.995));
+        batch.cast(x,h+.14,z,s,f.a+a*2,f.a-a*3,a*1.9);
+      }
+      batch.end();
+    };
+  }
+
   function solarBreak(pos){
     const root=new THREE.Group();root.name='Terminal shock front';scene.add(root);
+    const crest=sprayFront(root,pos),mist=steamCrown(root,pos);
     const chips=rubble(root,pos),origin=new THREE.Group();root.add(origin);
     origin.position.set(pos.x,.03,pos.z);
     // Cel bands on the expanding fireball. Distort in object space, so even
@@ -14024,14 +14858,14 @@ function createThreeRenderer(THREE, host, cb) {
       riftU.value.set(pos.x,pos.z,t,fade);
       landRoot.visible=t<5.55;
       if(beacon&&t>1.15)beacon.visible=false;
-      chips(t);
-      const size=(1-Math.exp(-1.2*t))*14.6*(1-clamp((t-2.47)/2.65,0,1)**1.6);
+      chips(t);crest(t);mist(t);
+      const size=(1-Math.exp(-1.34*t))*17.4*(1-clamp((t-2.47)/2.65,0,1)**1.6);
       orb.scale.set(size,size*(.87+t*.066),size);orb.position.y=size*.32+t*1.11;orb.visible=size>.04;
       aura.position.y=orb.position.y;
-      aura.scale.setScalar(size*6.2);aura.material.opacity=.64;
+      aura.scale.setScalar(size*5.3);aura.material.opacity=.47;
       rays.visible=cb.settings().flashes;
       rays.position.y=orb.position.y+size*.1;
-      rays.scale.set(size*6.8,size*1.44,1);rays.material.opacity=.71;
+      rays.scale.set(size*6.8,size*1.44,1);rays.material.opacity=.5;
       tongues.forEach((m,i)=>{
         const a=i*2.39996,h=.47+.32*Math.sin(i*2.2+t*1.47);
         const r=size*(.87-.3*h);
@@ -14040,7 +14874,7 @@ function createThreeRenderer(THREE, host, cb) {
         m.scale.set(s,s*1.49,s);m.visible=size>.05;
       });
       const jet=clamp((t-.29)*1.9,0,1)*clamp((4.24-t)*.68,0,1);
-      shaft.scale.set(13*jet,jet*111,13*jet);shaft.visible=jet>.01;
+      shaft.scale.set(15*jet,jet*126,15*jet);shaft.visible=jet>.01;
       forks.visible=t>1.1&&t<4.1&&cb.settings().flashes;
       if(forks.visible){
         const k=(t-1.1)/3;
@@ -14081,13 +14915,13 @@ function createThreeRenderer(THREE, host, cb) {
 
   function nukeBlast(pos) {
     const st=cb.settings();
-    cb.fx('impact','final');
+    strikeFrame(pos,'final',true);
     if(!st.cinemaFx||cb.reducedMotion()){
       explosion(pos,{scale:2.9,big:true,water:2.1});return;
     }
     const k=1, v=new V3(), p=new V3();
     if(st.flashes)flashLight(pos, 900, 2.4, 0xffe2b0, 80); // The flare carries most of the flash now, so the exposure does not have to.
-    exposureKick = 1.15; shake(1.05);
+    exposureKick = .8; shake(1.05);
     /* The sea gets the worst of it: a crater the width of the board, the column
        that falls back into it, then the wave train running out to the horizon. */
     waterImpact(pos,2.36);ignition(pos,3.3,true);
@@ -14103,7 +14937,7 @@ function createThreeRenderer(THREE, host, cb) {
        timing is the whole trick: one bang reads as a flashbulb, three read as a
        detonation. Nothing here simulates anything — it is drawn. */
     const F_HOT = 0xffffff, F_SKY = 0xdff6ff, F_FIRE = 0xffb257, F_DEEP = 0xff6a20;
-    if(st.flashes)flashSprite(pos, flareTex, { S: 38, life: 1.0, color: 0xfff4de, opacity: 0.95, spin: 0.08, aspect: 1.3 });
+    if(st.flashes)flashSprite(pos, flareTex, { S: 33, life: .69, color: 0xfff4de, opacity: 0.65, spin: 0.08, aspect: 1.3 });
     if(st.flashes)flashSprite(pos, starTex, { S: 25, life: 0.5, color: F_HOT, spin: 0.7 });
     boomRing(pos, { r: 26, life: 0.5, color: F_HOT, opacity: 1 });
     boomShell(pos, { r: 21, life: 0.55, delay: 0.06, color: F_SKY, opacity: 0.5, flat: 0.62 });
@@ -14200,7 +15034,7 @@ function createThreeRenderer(THREE, host, cb) {
       const wp = o.position.clone(), dx = wp.x - local.x, dz = wp.z - local.z, dist = Math.hypot(dx, dz) + 1e-3, sp = (rm ? 1.5 : 3) + Math.random() * 3;
       objs.push({ o, p0: wp, r0: o.rotation.clone(), v: new V3(dx / dist * sp, (rm ? 2 : 3.5) + Math.random() * 5, dz / dist * sp), spin: new V3(rnd(), rnd(), rnd()).multiplyScalar(rm ? 1.2 : 4), delay: delayBase + dist * 0.06, ms });
     };
-    for (const o of [...B.labels.children, B.title, ...B.markers.children, ...B.ships.children]) prep(o, 0.05);
+    if(!B.folded)for (const o of [...B.labels.children, B.title, ...B.markers.children, ...B.ships.children]) prep(o, 0.05);
     for (const f of fires) if (f.side === side) f.dead = true;
     const DUR = maxDelay + 2.6; let T = 0; const q = new THREE.Quaternion(), mtx = new THREE.Matrix4(), sc = new V3(), pp = new V3(), col = new Col();
     const seaMist=cc(0xdeffff),deepSpray=cc(0x3979ad);
@@ -14217,7 +15051,7 @@ function createThreeRenderer(THREE, host, cb) {
             sc.set(.112*k,(.33+.077*f.w)*k,.122*k);mtx.compose(pp,q,sc);
             col.copy(seaMist).lerp(deepSpray,u).lerp(hot,Math.max(0,1-lt*4)*.73);
           }
-        }else if (lt <= 0) { mtx.makeTranslation(f.p0.x, f.p0.y, f.p0.z); col.copy(f.col0); }
+        }else if (lt <= 0) { if(B.folded)mtx.makeScale(0,0,0);else mtx.makeTranslation(f.p0.x, f.p0.y, f.p0.z); col.copy(f.col0); }
         else {
           pp.copy(f.p0).addScaledVector(f.v, lt); pp.y -= 4.5 * lt * lt;
           q.setFromAxisAngle(f.ax, f.w * lt); const s = lt < 1.3 ? 1 : Math.max(0.0001, 1 - (lt - 1.3) / 1.1); sc.set(s, s, s);
@@ -14278,7 +15112,7 @@ function createThreeRenderer(THREE, host, cb) {
       o.pos.y += lifted ? 3.6 : 2;
       o.look.copy(lifted ? shot : anchor);
     });
-    await waitMs(rm ? 800 : 1250); if (disposed || ep !== epoch) return;
+    await waitMs(1740); if (disposed || ep !== epoch) return;
     onLaunch && onLaunch();
     /* The wide shot is only asked for now. Started any earlier it would be
        sitting under a half-blended close-up, pulling the frame out to the
@@ -14289,7 +15123,11 @@ function createThreeRenderer(THREE, host, cb) {
       // Ride with her for the first sixth of the arc, then let the wide shot have her.
       onPose: (pos, tan, k) => { lifted = true; shot.copy(pos); if (k > 0.17) endCine(); } });
     if (disposed || ep !== epoch) return;
-    if (cb.settings().bulletTime) hitStop(0.3); onImpact && onImpact();
+    if(!rm&&cb.settings().cinemaFx){
+      await foldSea(to,target);
+      if(disposed||ep!==epoch)return;
+    }
+    if (cb.settings().bulletTime) hitStop(0.19); onImpact && onImpact();
     nukeBlast(to);
     const big=!rm&&cb.settings().cinemaFx;
     const wave=big?solarBreak(to):Promise.resolve();
@@ -14387,7 +15225,7 @@ function createThreeRenderer(THREE, host, cb) {
       const w=wide,g=cam.g;
       const ease=(t,k)=>{const u=clamp((t-.17)/k,0,1);return u*u*(3-2*u)};
       const step=k=>ease(w.t+dt,k)-ease(w.t,k);
-      if(!manualZoom)g.rad+=step(3.25)*w.distance;
+      if(!manualZoom)g.rad+=(step(2.93)*.74+step(1.14)*.26)*w.distance;
       if(!manualTilt){g.th+=step(6.8)*w.arc;g.ph+=step(2.72)*w.tilt}
       if(!manualPan)g.t.addScaledVector(w.shift,step(1.98));
       w.t+=dt;
@@ -14465,7 +15303,7 @@ function createThreeRenderer(THREE, host, cb) {
     A.clear(); N.clear(); shakeAmp=0;exposureKick=0;renderer.toneMappingExposure = EXPOSURE_BASE; cine = null; hitStopT = 0; timeScale = 1;
     for (const l of flashLights) { l.intensity = 0; l.userData.peak = 0; }
     clearAir(); blasts.length = 0; blastIdle();
-    riftU.value.set(0,0,0,0);landRoot.visible=true;if(beacon)beacon.visible=true;
+    drawU.value.set(0,0,0,0);riftU.value.set(0,0,0,0);landRoot.visible=true;if(beacon)beacon.visible=true;
     wide=null;terminalCam=false;clearImpact();
   }
   function inspect(i){
@@ -14490,7 +15328,7 @@ function createThreeRenderer(THREE, host, cb) {
     if(displayHull)exitDock();
     visit=null;
     epoch++; cancelAll(); clearGhost(); clearHover(); clearAim(); fires.length = 0;
-    if(S.destroyed&&!cb.reducedMotion()&&cb.settings().cinemaFx){riftU.value.set(0,0,7,0);landRoot.visible=false}
+    if(S.destroyed&&!cb.reducedMotion()&&cb.settings().cinemaFx){const p=cellWorld(S.destroyed,terminalRecord?.r??4,terminalRecord?.c??4);riftU.value.set(p.x,p.z,7,0);landRoot.visible=false}
     for (const side of ['player', 'enemy']) { if (boards[side]) disposeBoard(boards[side]); boards[side] = buildBoard(side); shipObjs[side] = {}; }
     syncFleet(S.player);
     if (S.phase !== 'deploy' && S.phase !== 'boot' && S.phase !== 'lobby') setupEnemy(S.enemy);
@@ -14957,6 +15795,8 @@ function createCanvasRenderer(host, cb) {
       pad = { x: to.x + rnd(-2.4, 2.4), y: to.y + rnd(-2.4, 2.4) };
     }
     const IN = rm ? 0.85 : 1.3, UP = rm ? 0.34 : 0.5;
+    const follow=cb.settings().hitCam&&!rm;
+    if(follow)startCine(()=>({x:kill.x,y:kill.y,z:Math.min(1.48,Math.min(W,H)/(10*vg.s))}));
     const o = { launch, kill, pad, IN, UP, t: 0, up: -1, k: 0, ku: 0, dead: false };
     let voiced = false, burst = false;
     anims.push({
@@ -14978,6 +15818,7 @@ function createCanvasRenderer(host, cb) {
         if (o.k < 1) return false;
         if (!burst) {
           burst = true; o.dead = true;
+          if(!rm&&cb.settings().cinemaFx)interceptChart(kill);
           cb.fx && cb.fx('icept-kill', { pan: clamp(kill.x / 9, -1, 1) * 0.55 });
           ring(kill, [223, 232, 255], rm ? 1.9 : 3.1, 0.45);
           ring(kill, [238, 244, 255], rm ? 3.1 : 5.2, 0.6, 0.07);
@@ -14986,9 +15827,10 @@ function createCanvasRenderer(host, cb) {
             const a = Math.random() * 6.28, sp = 1.4 + Math.random() * 4;
             spawn({ x: kill.x, y: kill.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: 0.55 + Math.random() * 0.5, s0: 0.22, s1: 0.05, c0: [255, 224, 168], c1: [120, 100, 110], drag: 1.6 });
           }
-          flash = Math.max(flash, rm ? 0.1 : 0.17); shake(rm ? 2 : 4.5);
+          if(cb.settings().flashes)flash = Math.max(flash, rm ? 0.1 : 0.17); shake(rm ? 2 : 4.5);
         }
-        if (o.t < IN + (rm ? 0.26 : 0.46)) return false;
+        if (o.t < IN + (rm ? 0.26 : cb.settings().cinemaFx ? 1.7 : .46)) return false;
+        if(follow)endCine();
         d.resolve(); return true;
       },
       cancel: () => d.resolve(),
@@ -15005,7 +15847,7 @@ function createCanvasRenderer(host, cb) {
        `trail` is how far back the streak runs; the interceptor's is longer
        because it is the faster of the two over a much shorter run. */
     const draw = (from, k, trail, col) => {
-      const pos = lerp(from, o.kill, k), lift = 0.58 * k;
+      const pos = lerp(from, o.kill, k), lift = .58*Math.sin(k*Math.PI);
       const tail = lerp(from, o.kill, Math.max(0, k - trail));
       ctx.save();
       ctx.fillStyle = `rgba(0,0,0,${0.24 - 0.12 * k})`;
@@ -15185,6 +16027,144 @@ function createCanvasRenderer(host, cb) {
     const o = { x: p.x, y: p.y, t: -delay, life, col, a0 };
     anims.push({ gate: o, update(dt) { o.t += dt; return o.t >= o.life; } });
   }
+  function chartCue(duration,draw){
+    const d=deferred();let t=0;
+    anims.push({effect:()=>draw(t),update(dt){
+      t+=dt;if(t<duration)return false;
+      d.resolve();return true;
+    },cancel:()=>d.resolve()});
+    return d.p;
+  }
+  function eclipseChart(mid,pts){
+    const end=1.56+.18*(pts.length-1);
+    const done=new Set();
+    anims.push({t:0,update(dt){
+      this.t+=dt;
+      pts.forEach((p,i)=>{
+        if(done.has(i)||this.t<1.56+.18*i)return;
+        done.add(i);const last=i===pts.length-1;
+        explode(p,last,last?1.54:1.03,1.08);
+        ring(p,[255,226,142],last?6:3,.68);
+        cb.fx('judge-hit',{pan:clamp(p.x/9,-1,1)*.55,last});
+        if(last){
+          cb.fx('impact',{kind:'special',solar:true,...w2s(mid.x,mid.y)});
+          if(cb.settings().bulletTime)hitStop(.14);
+        }
+      });return this.t>=end;
+    }});
+    return chartCue(end+.95,t=>{
+      const k=phaseRamp(t,0,.67)*(1-phaseRamp(t,end,end+.95));
+      ctx.save();ctx.translate(mid.x,mid.y);
+      for(let i=0;i<3;i++){
+        ctx.save();ctx.rotate(t*(i%2?-1:1)*.5);
+        ctx.strokeStyle=i%2?'#ffac3b':'#fff4a6';ctx.lineWidth=.055;
+        ctx.beginPath();ctx.arc(0,0,k*(2.4+i*.59),0,6.283);ctx.stroke();
+        ctx.scale(k,k);
+        for(let j=0;j<16;j++){
+          ctx.rotate(Math.PI/8);ctx.fillStyle=ctx.strokeStyle;
+          ctx.fillRect(2.4+i*.59,-.053,j%2?.18:.43,.106);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+      pts.forEach((p,i)=>{
+        const a=t-1.56-i*.18;
+        if(a<-.55||a>.31)return;
+        const y=p.y-9*(1-phaseRamp(a,-.55,0));
+        ctx.save();ctx.globalAlpha=1-phaseRamp(a,0,.31);
+        ctx.fillStyle='#ffbf379c';ctx.fillRect(p.x-.28,y-12,.56,12);
+        ctx.fillStyle='#ffffe5';ctx.fillRect(p.x-.08,y-12,.16,12);ctx.restore();
+      });
+    });
+  }
+  function interceptChart(p){
+    cb.fx('impact',{kind:'special',...w2s(p.x,p.y)});
+    if(cb.settings().bulletTime)hitStop(.085);
+    anims.push({age:0,update(dt){
+      if((this.age+=dt)<.2)return false;
+      cb.fx('aegis-secondary',{pan:clamp(p.x/9,-1,1)*.55});
+      ring(p,[255,178,54],7,.85);shake(8);return true;
+    }});
+    chartCue(1.67,t=>{
+      ctx.save();ctx.translate(p.x,p.y);
+      const k=phaseRamp(t,0,.1)*(1-phaseRamp(t,.12,.33));
+      ctx.fillStyle='#d5ffff';ctx.beginPath();ctx.ellipse(0,0,6*k,.14*k,-.5,0,6.283);ctx.fill();
+      for(let i=0;i<25;i++){
+        const u=(t-.2)/(.78+.12*(i%6));if(u<0||u>=1)continue;
+        const a=i*2.4,span=2+i%5;
+        ctx.beginPath();ctx.lineWidth=i%3?.045:.105;ctx.strokeStyle=i%3?'#ffdc73':'#ff6b23';
+        const first=phaseRamp(u,.13,1),end=1-(1-u)**2.4;
+        let x=0,y=0;
+        for(let j=0;j<=18;j++){
+          const f=first+(end-first)*j/18,b=a+.09*Math.sin(5*f+i);
+          x=Math.cos(b)*span*f;y=Math.sin(b)*span*f+1.9*f*f+.87*u*u;
+          ctx.lineTo(x,y);
+        }
+        ctx.stroke();ctx.fillStyle='#fff6bd';ctx.fillRect(x-.085,y-.085,.17,.17);
+      }
+      const r=phaseRamp(t,.2,.39)*(1-phaseRamp(t,.6,1.24));
+      for(let j=0;j<3;j++){
+        ctx.fillStyle=['#ff5115','#ffbc3b','#fffad2'][j];ctx.beginPath();
+        for(let i=0;i<=108;i++){
+          const a=6.283*i/108,d=r*(1.72-.48*j+.19*Math.sin(9*a+t*15)+.18*Math.cos(13*a-t*11));
+          ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+  function breakChart(side,s,e,c){
+    const pts=shipCells(s.r,s.c,s.len,s.horiz).map(([r,col])=>cellC(side,r,col));
+    const pieces=Array.from({length:pts.length*6},(_,i)=>({p:pts[i%pts.length],a:2.4*i,v:rnd(1.3,4)}));
+    let fired=false;
+    const ep=epoch;
+    anims.push({age:0,update(dt){
+      if((this.age+=dt)<.32)return false;
+      fired=true;e.visible=false;
+      cb.fx('judge-hit',{last:true,pan:clamp(c.x/9,-1,1)*.55});
+      cb.fx('impact',{kind:'special',solar:true,...w2s(c.x,c.y)});
+      for(const p of pts)explode(p,false,.84,.85);
+      ring(c,[255,207,96],6,.91);shake(8);return true;
+    }});
+    return chartCue(2.34,t=>{
+      if(!fired)return;
+      const u=(t-.32)/1.68;if(u<0||u>=1)return;
+      for(const {p,a,v} of pieces){
+        ctx.save();ctx.translate(p.x+Math.cos(a)*v*u,p.y+Math.sin(a)*v*u-4*u*(1-u));
+        ctx.rotate(a+u*9);ctx.scale(1-u*u,1-u*u);
+        ctx.fillStyle='#233345';ctx.fillRect(-.17,-.09,.34,.18);
+        ctx.fillStyle='#ffb043';ctx.fillRect(-.17,-.09,.34,.045);ctx.restore();
+      }
+    }).then(()=>{if(ep===epoch&&!disposed){e.visible=true;e.wreck=true;endCine()}});
+  }
+  function steamChart(){
+    const {to,t}=finale2;
+    if(t<=.48)return;
+    const r=Math.min(64,(t-.48)*(8+4*(t-.48)));
+    ctx.save();ctx.translate(to.x,to.y);
+    const g=ctx.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,'#d94318');g.addColorStop(.41,'#5e252a');g.addColorStop(.93,'#251f35');g.addColorStop(1,'#fdbc78');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,6.283);ctx.fill();
+    ctx.strokeStyle='#ff994475';ctx.lineWidth=.049;
+    for(let j=0;j<60;j++){
+      ctx.rotate(2.39996);ctx.beginPath();ctx.moveTo(0,0);
+      for(let i=1;i<=15;i++)ctx.lineTo(i*r*.063,.034*i*Math.sin(i*13.4+j));
+      ctx.stroke();
+    }
+    if(t<6.5)for(let i=0;i<97;i++){
+      const a=i*2.39996,age=t-.91-(i*.317%1)*3.1;
+      if(age<=0||age>=2.44)continue;
+      const d=Math.min(58,(t-age-.48)*(8+4*(t-age-.48)));
+      const x=d*Math.cos(a)+age*1.38,y=d*Math.sin(a)-2.6*age,s=1.2+age*3;
+      const v=ctx.createRadialGradient(x,y,0,x,y,s);
+      v.addColorStop(0,'#fff6d4');v.addColorStop(1,'#e4f1ff00');
+      ctx.globalAlpha=.69*Math.sin(Math.PI*age/2.44);
+      ctx.fillStyle=v;ctx.fillRect(x-s,y-s,2*s,2*s);
+    }
+    ctx.restore();
+  }
+
   function drawGate2(o) {
     if (o.t < 0) return;
     const k = Math.min(o.t / o.life, 1);
@@ -15234,7 +16214,7 @@ function createCanvasRenderer(host, cb) {
     ctx.beginPath(); ctx.moveTo(-0.075, 0.22); ctx.lineTo(0.075, 0.22); ctx.lineTo(0, 0.44); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  async function judgment({ target, r, c, outcome, cells = [] }) {
+  async function judgment({ target, r, c, outcome, cells = [], shipId = null }) {
     const ep = epoch, rm = cb.reducedMotion(), ST = cb.settings();
     const took = outcome !== 'miss' && cells.length > 0;
     const hull = (took ? cells.slice() : [[r, c]])
@@ -15242,8 +16222,9 @@ function createCanvasRenderer(host, cb) {
     const pts = hull.map(([rr, cc]) => cellC(target, rr, cc));
     const mid = { x: 0, y: 0 };
     for (const p of pts) { mid.x += p.x / pts.length; mid.y += p.y / pts.length; }
-    if (ST.finisherCam) startCine(() => ({ x: mid.x, y: mid.y, z: rm ? 1.25 : 1.5 }));
-    flash = Math.max(flash, rm ? 0.1 : 0.2);
+    if (ST.finisherCam) startCine(() => ({ x: mid.x, y: mid.y, z: Math.min(rm?1.25:1.5,Math.min(W,H)/(10*vg.s)) }));
+    if(took&&!rm&&ST.cinemaFx){const victim=bs[target].ships[shipId];if(victim)victim.visible=true;return eclipseChart(mid,pts)}
+    if(ST.flashes)flash = Math.max(flash, rm ? 0.1 : 0.2);
     const STEP = rm ? 170 : 270, pan = p => clamp(p.x / 9, -1, 1) * 0.55;
     await Promise.all(pts.map((p, n) => (async () => {
       await waitMs(n * STEP);
@@ -15713,11 +16694,12 @@ function createCanvasRenderer(host, cb) {
     const T = B.fragT;
     for (const f of B.frags) {
       const lt = T - f.delay; let x = f.x, y = f.y, s = 1, rot = 0, col = f.col0;
+      if(B.folded&&lt<=0)continue;
       if (lt > 0) { x += f.vx * lt; y += f.vy * lt; const h = f.vz * lt - 4.5 * lt * lt; y -= Math.max(-2, h) * 0.45; rot = f.w * lt; s = lt < 1.2 ? 1 : Math.max(0, 1 - (lt - 1.2) / 1.1); col = lt < 0.22 ? mix(f.col0, [255, 240, 200], lt / 0.22) : lt < 0.8 ? mix([255, 240, 200], [255, 122, 34], (lt - 0.22) / 0.58) : mix([255, 122, 34], [22, 11, 7], Math.min(1, (lt - 0.8))); }
       if (s <= 0) continue;
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = rgba(col); const hs = f.size * s / 2; ctx.fillRect(-hs, -hs, hs * 2, hs * 2); ctx.restore();
     }
-    if (B.fade > 0) {   // remaining markers / ships fade out while the field breaks apart
+    if (!B.folded && B.fade > 0) {   // remaining markers / ships fade out while the field breaks apart
       ctx.save(); ctx.globalAlpha = B.fade;
       for (const [i, m] of B.marks) m.type === 'hit' ? drawHit(side, i, m) : drawMiss(side, i);
       for (const e of Object.values(B.ships)) if (e.visible) drawShip(side, e.s, { dim: 0.35, alpha: 0.6 * B.fade, sinkK: 1 });
@@ -15749,7 +16731,7 @@ function createCanvasRenderer(host, cb) {
     }
     if(S.destroyed){
       ensureDestroyed(S.destroyed);
-      if(!cb.reducedMotion()&&cb.settings().cinemaFx)finale2={t:7,to:{x:0,y:0}};
+      if(!cb.reducedMotion()&&cb.settings().cinemaFx)finale2={t:7,to:cellC(S.destroyed,terminalRecord?.r??4,terminalRecord?.c??4)};
     }
     if (S.phase === 'over' && S.result === 'lose') revealShips('enemy', S.enemy);
   }
@@ -15764,8 +16746,8 @@ function createCanvasRenderer(host, cb) {
     if (target === 'enemy') { const alive = Object.values(bs.player.ships).filter(e => e.visible && !e.s.sunk); if (alive.length) { const s = alive[rint(alive.length)].s; return cellC('player', s.horiz ? s.r : s.r + (s.len - 1) / 2, s.horiz ? s.c + (s.len - 1) / 2 : s.c); } return { x: O.player.x, y: O.player.y }; }
     return portrait ? { x: O.enemy.x + rnd(-3, 3), y: O.enemy.y + 7.2 } : { x: O.enemy.x + 7 + Math.random() * 1.5, y: O.enemy.y + rnd(-3, 3) };
   }
-  async function fire({ target, r, c, outcome, finisher, shipId = null, label = '' }) {
-    const ep = epoch, to = cellC(target, r, c), from = launchPoint(target), dist = Math.hypot(to.x - from.x, to.y - from.y), ST = cb.settings();
+  async function fire({ target, r, c, outcome, finisher, shipId = null, label = '', origin=null, remember=null }) {
+    const ep = epoch, to = cellC(target, r, c), from = origin?.portrait===portrait?{x:origin.x,y:origin.y}:launchPoint(target), dist = Math.hypot(to.x - from.x, to.y - from.y), ST = cb.settings();remember?.({...from,portrait});
     if (!finisher) {
       const hit = outcome !== 'miss'; let cam0 = false; const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, sh = { x: from.x, y: from.y };
       const onPose = hit && ST.hitCam ? pr => {   // hit cam: zoom toward the rocket once its flame turns blue
@@ -15802,10 +16784,12 @@ function createCanvasRenderer(host, cb) {
   function startCine(fn) { cine = { on: true, fn, z: cine ? cine.z : 0, goal: null }; }
   function endCine() { if (cine) cine.on = false; }
   function hitStop(s) { hitStopT = Math.max(hitStopT, s * (cb.reducedMotion() ? 0.4 : 1)); }
-  function sink(side, s) {
-    const d = deferred(), e = bs[side].ships[s.id]; if (!e || disposed) { d.resolve(); return d.p; }
+  function sink(side, s, judged=false) {
+    const e = bs[side].ships[s.id];if(!e||disposed)return Promise.resolve();
     e.visible = true; e.sinkK = 0;
     const c = cellC(side, s.horiz ? s.r : s.r + (s.len - 1) / 2, s.horiz ? s.c + (s.len - 1) / 2 : s.c);
+    if(judged&&cb.settings().cinemaFx&&!cb.reducedMotion())return breakChart(side,s,e,c);
+    const d=deferred();
     if(cb.settings().cinemaFx&&!cb.reducedMotion())explode(c,true,.92,1.1);
     if(cb.settings().waterFx)ring(c,[166,225,255],2.5,.98,0,false);
     let t = 0;
@@ -15856,15 +16840,19 @@ function createCanvasRenderer(host, cb) {
     startCine(() => lifted
       ? { x: shot.x, y: shot.y, z: rm0 ? 1.15 : 1.35 }
       : { x: ax, y: ay, z: rm0 ? 1.2 : 1.6 });
-    await waitMs(rm0 ? 800 : 1250); if (disposed || ep !== epoch) return;
+    await waitMs(1740); if (disposed || ep !== epoch) return;
     onLaunch && onLaunch();
     if(!grabbed2)camApi.framing(target);                                   // asked for now, not before: see the 3D note
     await flyRocket({ from, to, peak: 16, dur: 3.7, kind: 'nuke', outcome: 'hit', branch: true, splitAt: 0.55,
       // Ride with her for the first sixth of the arc, then let the wide shot have her.
       onPose: (pr, k) => { lifted = true; shot.x = pr.x; shot.y = pr.y; if (k > 0.17) endCine(); } });
     if (disposed || ep !== epoch) return;
-    if (cb.settings().bulletTime) hitStop(0.3); onImpact && onImpact();
-    cb.fx('impact','final');
+    if(!rm0&&cb.settings().cinemaFx){
+      await foldChart(to,target);
+      if(disposed||ep!==epoch)return;
+    }
+    if (cb.settings().bulletTime) hitStop(0.19); onImpact && onImpact();
+    cb.fx('impact',{kind:'final',solar:true,...w2s(to.x,to.y)});
     const rm=cb.reducedMotion()||!cb.settings().cinemaFx||!cb.settings().flashes;flash=rm?0:.25; shake(24);
     if(!rm0&&cb.settings().cinemaFx){
       finale2={t:0,to,from:{...vg},s:Math.min(vg.s*.64,Math.min(W,H)/36)};
@@ -15894,7 +16882,7 @@ function createCanvasRenderer(host, cb) {
   }
 
   /* ---- loop ---- */
-  function cancelAll() { terminal2=grabbed2=false;finale2=null;clearImpact(); const l = anims.splice(0); for (const a of l) { try { a.cancel && a.cancel(); } catch (e) { /* ignore */ } } for (const d of [...pending]) d.resolve(); parts.length = 0; projs.length = 0; shakeAmp = 0; flash = 0; cine = null; hitStopT = 0; timeScale = 1; clearAir2(); }
+  function cancelAll() { terminal2=grabbed2=false;fold2=null;finale2=null;clearImpact(); const l = anims.splice(0); for (const a of l) { try { a.cancel && a.cancel(); } catch (e) { /* ignore */ } } for (const d of [...pending]) d.resolve(); parts.length = 0; projs.length = 0; shakeAmp = 0; flash = 0; cine = null; hitStopT = 0; timeScale = 1; clearAir2(); }
   /** Meteors, in screen space: a bright head with a tail drawn back along its
       own heading. The easter egg is the same as in 3D — the odd one on its own,
       and once in a long while the whole sky at once. */
@@ -16061,6 +17049,71 @@ function createCanvasRenderer(host, cb) {
       }
     }
   }
+  let fold2=null;
+  function foldChart(to,target){
+    fold2={to,target,t:0,pull:0};
+    const base={...vg};
+    shake(11);ring(to,[255,202,94],11,.55);
+    return pressureBeat(anims,cb,(t,pull)=>{
+      fold2.t=t;fold2.pull=pull;
+      if(!grabbed2){
+        const s=phaseRamp(t,.09,1.34);
+        vg.cx=base.cx+(to.x-base.cx)*s;vg.cy=base.cy+(to.y-base.cy)*s;
+        vg.s=base.s+(Math.min(W,H)/19-base.s)*s;
+      }
+    },()=>{fold2=null;bs[target].folded=true});
+  }
+  function chartLayer(side){
+    if(fold2?.target===side){
+      const {t,to}=fold2,k=1-phaseRamp(t,.72,1.5);
+      if(k<.001)return;
+      ctx.save();ctx.translate(to.x,to.y);ctx.scale(k,k);ctx.translate(-to.x,-to.y);
+      drawBoard(side);ctx.restore();
+    }else if(!bs[side].folded||bs[side].frags)drawBoard(side);
+  }
+  function drawCube(x,y,s,a,hot){
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);
+    const path=(c,...p)=>{
+      ctx.beginPath();ctx.moveTo(p[0],p[1]);
+      for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);
+      ctx.closePath();ctx.fillStyle=c;ctx.fill();
+    };
+    path(hot?'#fff3a1':'#cbffff',0,-.64,.56,-.32,0,0,-.56,-.32);
+    path(hot?'#ff9327':'#1bc6e7',0,0,-.56,-.32,-.56,.32,0,.64);
+    path(hot?'#be370e':'#084276',0,0,.56,-.32,.56,.32,0,.64);
+    ctx.restore();
+  }
+  function paintFold2(){
+    const {t,to,pull}=fold2;
+    ctx.save();ctx.translate(to.x,to.y);
+    const r=phaseRamp(t,0,.36)*(3.35-3.1*pull),cold=t>.52;
+    const glow=ctx.createRadialGradient(0,0,0,0,0,r*3+.01);
+    glow.addColorStop(0,cold?'#60edff':'#fff6da');glow.addColorStop(.43,cold?'#063dd688':'#ff862299');glow.addColorStop(1,'#14224500');
+    ctx.fillStyle=glow;ctx.fillRect(-12,-12,24,24);
+    for(let j=0;j<112;j++){
+      const d=2+11*((j*.619)%1),u=phaseRamp(t,.5+d*.018,1.54);
+      const a=j*2.39996+u,dist=d*(1-u),s=(1-u*u)*phaseRamp(t,d*.03,.6);
+      if(s<.01)continue;
+      drawCube(Math.cos(a)*dist,Math.sin(a)*dist,(.24+.49*(j*.23%1))*s,a+t*2,!cold);
+    }
+    ctx.strokeStyle=cold?'#98fcff':'#ffca64';ctx.lineWidth=.09;
+    for(let i=0;i<3;i++){
+      ctx.beginPath();ctx.ellipse(0,0,r*(2+i*.46),r*1.3,i*1.04+t*.72,t,t+5.7);ctx.stroke();
+    }
+    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=cold&&t<1.47?'#06122c':'#fffada';ctx.fill();ctx.stroke();ctx.restore();
+  }
+  function paintFront2(){
+    const {to,t}=finale2;
+    if(t>3.5)return;
+    for(let i=0;i<104;i++){
+      const d=6+22*((i*.7549)%1),a=t-(Math.sqrt(36+9*d)-6)/9;
+      if(a<=0||a>=1.65)continue;
+      const ang=i*2.399963,r=d+a*5;
+      drawCube(to.x+r*Math.cos(ang),to.y+r*Math.sin(ang)-a*(5-3*a),
+        (.33+i*.18%1)*Math.sin(Math.PI*a/1.65),ang+3*a,a<.4);
+    }
+  }
+
   let finale2=null,terminal2=false,grabbed2=false;
   function manual2(){
     if(!terminal2)return;
@@ -16286,7 +17339,8 @@ function createCanvasRenderer(host, cb) {
     for (let i = 0; i < 26; i++) { const yy = (i / 26) * H + ((t * 8) % (H / 26)); ctx.beginPath(); for (let x = 0; x <= W; x += 24) { const y = yy + Math.sin(x * 0.012 + t * 0.8 + i) * 4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
     const sx = rnd() * shakeAmp, sy = rnd() * shakeAmp; shakeAmp *= Math.exp(-dt * 4.5);
     ctx.save(); ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(view.s, view.s); ctx.translate(-view.cx, -view.cy);
-    drawBoard('player'); drawBoard('enemy'); drawGhost(); drawAegis2(); drawAim2(); drawReticle();
+    if(finale2)steamChart();
+    chartLayer('player'); chartLayer('enemy'); drawGhost(); drawAegis2(); drawAim2(); drawReticle();
     for (const a of anims) if (a.sweep) drawSweep2(a.sweep);
     drawParticles(false);
     for (const a of anims) if (a.ring) { const o = a.ring; if (o.t < 0) continue; const kk = Math.min(o.t / o.life, 1), e = 1 - Math.pow(1 - kk, 3); ctx.save(); if (o.add) ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(o.col, 0.85 * (1 - kk)); ctx.lineWidth = 0.08 + 0.1 * (1 - kk); ctx.beginPath(); ctx.arc(o.x, o.y, 0.2 + o.r1 * e, 0, 6.28); ctx.stroke(); ctx.restore(); }
@@ -16297,7 +17351,9 @@ function createCanvasRenderer(host, cb) {
     for (const a of anims) if (a.icept) drawIcept2(a.icept);
     for (const pr of projs) drawRocket(pr);
     for (const a of anims) if (a.star) { const o = a.star; if (o.t < 0) continue; const kk = Math.min(o.t / (o.life || 0.42), 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(o.x, o.y); ctx.rotate(o.rot + kk * 0.6); ctx.globalAlpha = 1 - kk * kk; ctx.fillStyle = o.col || '#cfefff'; const R0 = (0.3 + kk * 1.8) * o.S; ctx.beginPath(); for (let i = 0; i < 28; i++) { const rr2 = i % 2 ? R0 * 0.25 : R0 * (0.8 + 0.2 * Math.sin(i * 7.3)); ctx.lineTo(Math.cos(i * Math.PI / 14) * rr2, Math.sin(i * Math.PI / 14) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore(); }
-    if(finale2)drawCore2();
+    for(const cue of anims)if(cue.effect)cue.effect();
+    if(fold2)paintFold2();
+    if(finale2){paintFront2();drawCore2()}
     drawParticles(true);for(const a of anims)if(a.plume)a.plume();
     ctx.restore();
     drawLabels();

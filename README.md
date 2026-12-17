@@ -2,7 +2,7 @@
 
 **Play it:** https://shenvecthor.github.io/battleship/
 
-A cinematic 3D take on the classic naval guessing game. Deploy your fleet, hunt the enemy across a 10×10 grid, and finish the war with a terminal strike that breaks the coastline apart.
+A cinematic 3D take on the classic naval guessing game. Deploy your fleet, hunt the enemy across a 10×10 grid, and finish the war with a three-stage terminal payload that draws the defeated sea into a blazing core.
 
 This is the next generation of [Operation Nightfall](https://github.com/shenvecthor/battleship-operation-nightfall). The rules you know are unchanged. Nearly everything around them has been rebuilt: living 3D theatres with their own scenery and weather, a Fleet Review hangar, customisable ships and rockets, a full cinematics suite, and a replayable finale.
 
@@ -21,7 +21,8 @@ Play **solo against the Admiral AI**, or **challenge a friend online** with a 4-
 | **Battle board** | Flat tactical boards | Floating steel sections frame the sea, and the grid follows the surface. Teal marks your side, amber marks enemy waters |
 | **Ships** | Five warship models | Five redesigned classes you can inspect up close in the new **Fleet Review** hangar |
 | **Customisation** | — | Choose your fleet design and the rockets you see, with a launch-sound preview |
-| **Finale** | Nuclear strike | **Terminal strike.** The shockwave fractures the steel perimeter and breaks the coastline while the winning board stays afloat. Then **replay it** from any angle |
+| **Finale** | Nuclear strike | **Terminal payload** in three stages. Seawater lifts in cubes, the defeated field is pulled into a blue-white core, and a pressure front breaks into a crown of spray that reveals a cooling seabed around the surviving fleet. Then **replay it** and steer the camera throughout |
+| **Replays** | — | **Ship replay** after every sinking, on either side, plus the full terminal-payload replay on the results screen |
 | **Cinematics** | Hit cam | Hit cam, bullet-time, finishing-strike camera, cinematic explosions, impact flashes, camera shake and anime impact frames, each switchable on its own |
 | **Camera** | Orbit and zoom | Orbit, pan and zoom on desktop and touch, plus Fleet, Enemy, Top-down, Horizon and Overview views |
 | **Fallback** | 3D only | A 2D tactical view with animated artwork starts automatically when WebGL is unavailable |
@@ -76,11 +77,11 @@ Turn on the optional mods in Battle Setup. Each commander may spend up to six pe
 
 | Mod | Uses | What it does |
 |---|---|---|
-| ✶ **Act of God** | 1 | One opening guess before any shot has been fired. A hull under it is destroyed whole. Open water is a dud |
+| ✶ **Act of God** | 1 | One opening guess before any shot has been fired. A golden gate opens over the target and strikes every section of the ship in turn, then a deck-wide blast tears the hull apart. A miss still spends the attempt |
 | ☢ **Recon Nuke** | 1 | Live strike on one cell, and reveals whether the eight cells around it hold contact or open water |
 | ☰ **Rolling Thunder** | 1 | Mark five sectors. One falls each turn in place of your normal shot. Doesn't count against your six |
 | ◉ **Sonar Sweep** | 2 | Counts how many hull cells sit in one row or column, without revealing positions. Costs your turn |
-| ◈ **Aegis Interceptor** | 1 | Shields one of your ships from the next ordinary missile that would hit it |
+| ◈ **Aegis Interceptor** | 1 | Shields one of your ships from the next ordinary missile that would hit it. The round is cut apart in midair and the targeted square stays open for another shot |
 | ⌾ **Decoy Buoy** | 1 | A fake hit on an empty cell of your grid, revealed after the enemy's next shot. Free action |
 | ✚ **Damage Control** | 1 | Repairs one hit on a ship that's still afloat. Your opponent is told which cell. Free action |
 | ⇄ **Scuttle & Reposition** | 1 | Moves one undamaged ship to open water. Your opponent learns that a hull moved, but not which one or where. Free action |
@@ -95,10 +96,19 @@ Turn on the optional mods in Battle Setup. Each commander may spend up to six pe
 | Rotate ship during deployment | **R** | Rotate button |
 | Enter coordinates | **/** (when the console is visible) | — |
 | Fullscreen | **F** or the corner icon | Corner icon |
-| Leave Fleet Review or Replay | **Esc** | Return / Back button |
+| Leave Fleet Review or a replay | **Esc** | Return / Back button |
 | Make a ripple | Click open water | Tap open water |
 
+Turn on Hit cam and the finishing-strike camera to see the special camera moves for Act of God and Aegis.
+
 The moon button changes the lighting. The Field Manual and the Mods briefing in the game cover everything in detail.
+
+## Replays
+
+- **Ship replay:** after either side loses a ship, a small **Replay** button appears near the upper right of the board. Its ring counts down 15 seconds, and the next shot clears it straight away. In solo play the AI waits for the replay to finish. Online, an incoming shot ends playback so you can watch it land.
+- **Terminal replay:** after a terminal strike, either player can choose **Replay Terminal Payload** on the Victory or Defeat screen, as often as they like. Orbit, pan or zoom while it plays. It runs locally and never changes scores. Only a terminal strike unlocks this replay, and it clears when you leave, reload or start another match.
+
+The terminal payload needs **Cinematic explosions** turned on. **Reduced motion** keeps the shorter finish.
 
 ## Settings at a glance
 
@@ -161,3 +171,9 @@ Python 3 is only needed for this step. The game itself doesn't need Python. Don'
 ## Credits
 
 Built on nostalgia for the 1967 Milton Bradley classic and the pencil-and-paper *Salvo* games that came before it. The ship models are original designs, and hull numbers are decorative. Fonts: Barlow and DM Mono (SIL Open Font License). 3D rendering by three.js.
+
+The impact effects use brief contrast changes, drawn impact frames and timed motion holds. The water and mist are procedural. Whole-field evaporation and geometric fragments are artistic exaggeration. Visual references:
+
+- Animation Platforms, a study of anime impact frames: https://gwern.net/doc/anime/2024-tai.pdf
+- American Physical Society, *Anatomy of a Crown Splash*: https://assets.gfm.aps.org/64ff2e12199e4c1bbe72580c/poster/original/GFM_2023.pdf
+- USGS, *Condensation and the Water Cycle*: https://www.usgs.gov/water-science-school/science/condensation-and-water-cycle
