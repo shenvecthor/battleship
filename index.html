@@ -1218,6 +1218,22 @@ body.dockOpen #lobby,body.offline #viewFleet,#inspection[hidden]{display:none!im
 .dockLinks{display:flex;align-items:baseline;gap:24px}
 #viewFleet{padding:0;background:none;border:0;color:#ffcc75;font:17px Bridge;text-transform:uppercase;letter-spacing:.09em}
 #viewFleet:hover{color:white}
+#tip.sonar{background:#041e2cea;border:1px solid #65ffe1;color:#d4fffa;padding:7px 12px;border-radius:2px;font:700 13px var(--mono);letter-spacing:.07em}
+.dockTools{position:absolute;top:calc(max(env(safe-area-inset-top),3vh) + 54px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+.finishPicker,#inspection #trialHit{display:flex;align-items:center;background:#031929ed;box-shadow:0 5px 16px #02142433;border:1px solid #80bac488;border-radius:3px}
+#inspection .finishPicker button{border:0;background:transparent;font:29px/1 Bridge;padding:0;width:40px}
+#paintReadout{display:flex;align-items:center;gap:10px;width:146px;justify-content:center;line-height:1}
+#paintReadout div{min-width:91px;text-align:left}
+#paintReadout i{width:26px;height:26px;border:1px solid #fff8;transform:skewX(-10deg)}
+#paintReadout span{display:block;font:9px var(--mono);letter-spacing:.12em;color:#8ad9da}
+#paintReadout b{display:block;font:19px/1 Bridge;letter-spacing:.07em;white-space:nowrap}
+#inspection #trialHit{flex-direction:column;justify-content:center;gap:4px;height:44px;min-width:108px;padding:0 8px;white-space:nowrap;font-size:15px}
+#inspection #trialHit:hover{border-color:#ffcd7a}
+#hullPips{display:flex;gap:3px;width:100%}
+#hullPips i{flex:1;height:3px;background:#67efdd}
+#hullPips .lost{background:#fa6735}
+@media(max-width:390px){#paintReadout{width:112px;gap:5px}#paintReadout i{width:15px;height:21px}#paintReadout div{min-width:80px}#inspection #trialHit{min-width:96px;font-size:14px}.dockTools{gap:4px}}
+@media(max-height:510px) and (min-width:630px){#inspection .dockTop strong{visibility:hidden}.dockTools{top:3vh}}
 #inspection{position:fixed;inset:0;z-index:77;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#f5f6ed;text-shadow:0 1px 8px #001322b0;background:linear-gradient(180deg,#01101ce8,transparent 21%,transparent 66%,#01101c 100%);text-transform:uppercase;text-align:center;font:13px var(--mono);letter-spacing:.14em}
 #inspection button{pointer-events:auto;cursor:pointer;color:inherit;border:1px solid #afc5cb77;background:#051825c9;padding:0 .9em;min-width:42px;height:42px;font:17px Bridge;letter-spacing:.11em;text-transform:uppercase;border-radius:2px}
 #inspection button:hover,#inspection button:focus-visible{border-color:#ffd589;color:#ffd589}
@@ -1307,6 +1323,14 @@ body.reduced #banner.nuke.hold,body.reduced #banner.nuke.hold:before,body.reduce
 <div id="stage" aria-hidden="false"></div>
 <section id="inspection" hidden role="dialog" aria-modal="true" aria-label="Fleet review">
   <div class="dockTop"><button id="closeDock">‹ &nbsp; Return</button><strong>Fleet Review</strong><span id="shipIndex"></span></div>
+  <div class="dockTools">
+    <div class="finishPicker" role="group" aria-label="Fleet design">
+      <button id="prevPaint" aria-label="Previous fleet design" title="Previous design (↑)">‹</button>
+      <div id="paintReadout" aria-live="polite"><i aria-hidden="true"></i><div><span>Fleet design</span><b id="paintName"></b></div></div>
+      <button id="nextPaint" aria-label="Next fleet design" title="Next design (↓)">›</button>
+    </div>
+    <button id="trialHit" type="button"><span id="testLabel"></span><span id="hullPips" aria-hidden="true"></span></button>
+  </div>
   <div class="dockBase">
     <div class="dockKeys"><button id="outHull" aria-label="Zoom out">−</button><button id="resetHull">Reset view</button><button id="inHull" aria-label="Zoom in">+</button></div>
     <div class="dockRow"><button id="prevHull" aria-label="Previous ship">‹</button>
@@ -3248,7 +3272,7 @@ const Net = (() => {
   const regRef = u => fb.ref(db, `register/${u || uid}`);
   /* Listing is the host's call and nobody else's: a client can only write its
      own register key, so a guest can neither publish nor delist a battle. */
-  let listed = true;
+  let listed = true, roomName = '';
   /** Best effort, always: a register that will not update is a cosmetic fault
       and must never take a working room down with it. */
   function announce(patch) {
@@ -3262,10 +3286,14 @@ const Net = (() => {
    * @param {object} [summary] anything else to restate while we are here.
    */
   async function setListed(on, summary) {
-    listed = !!on;
-    if (role !== 'host' || !pin) return;
-    await fb.update(regRef(), Object.assign({ updatedAt: Date.now(), public: listed, pin: listed ? pin : null }, summary)).catch(() => {});
-    await fb.update(lobbyRef(pin), { public: listed }).catch(() => {});
+    if(role!=='host'||!pin)return;
+    const next=!!on,lob=await peek(pin);
+    if(!lob||lob.hostUid!==uid||lob.status!=='waiting')throw err('in-progress');
+    const entry={...summary,status:'waiting',createdAt:lob.createdAt,updatedAt:fb.serverTimestamp(),public:next};
+    if(next)entry.pin=pin;
+    // Advertise or remove the PIN in the same commit as the join policy.
+    await fb.update(fb.ref(db),{[`rooms/${pin}/lobby/public`]:next,[`register/${uid}`]:entry});
+    listed=next;
     armRegisterCleanup();
   }
   /* A host whose tab dies would otherwise leave a battle on the board for the
@@ -3368,31 +3396,28 @@ const Net = (() => {
     listed = !opts || opts.listed !== false;
     for (let attempt = 0; attempt < 16; attempt++) {
       const p = String(rint(10000)).padStart(4, '0');
-      // Prime first, so the transaction's first call sees whether the PIN is really
-      // free instead of a cache-miss null (which would waste the attempt).
-      const { val: existing, denied, off } = await prime(lobbyRef(p), 8000);
-      let res;
-      try {
-        if (denied) throw err('permission');
-        if (existing && !expired(existing) && existing.status !== 'closed') continue;   // PIN in use
-        res = await fb.runTransaction(lobbyRef(p), cur => {
-          if (cur && !expired(cur) && cur.status !== 'closed') return;     // undefined aborts: PIN taken
-          // `public` rides in the lobby too, because that is what the rules
-          // read to decide whether a newcomer may seat themselves at all.
-          return { status: 'waiting', hostUid: uid, guestUid: null, createdAt: Date.now(), round: 0, turn: 'host', seq: 0, pending: null, winner: null, public: listed };
-        });
-      } catch (e) { throw err('permission', e && e.message); }
-      finally { off(); }
-      if (!res.committed) continue;
-      // The PIN is ours: clear anything a long-dead room left under it.
-      try { await fb.set(fb.ref(db, roomPath(p)), { lobby: res.snapshot.val() }); } catch (e) { /* stale subtree is harmless */ }
+      // One write reserves a free PIN and removes every previous occupant's
+      // data. A conflicting create is rejected by the server and retried.
+      const lobby={status:'waiting',hostUid:uid,createdAt:fb.serverTimestamp(),
+        round:0,turn:'host',seq:0,public:listed};
+      if(opts?.mods)lobby.mods=true;
+      if(opts?.scene)lobby.scene=opts.scene;
+      try{
+        await fb.set(fb.ref(db,roomPath(p)),{lobby});
+      }catch(e){
+        if(/permission.denied/i.test(e?.code||e?.message||'')){
+          if(attempt===15)throw err('permission');
+          continue;
+        }
+        throw e;
+      }
       pin = p; role = 'host';
-      const name = (opts && opts.name) || '', battle = (opts && opts.battle) || '';
-      const entry = { status: 'waiting', createdAt: Date.now(), round: 0, players: 1, public: listed };
+      const name = opts?.name || '', battle = opts?.battle || '';roomName=battle;
+      const entry = { status: 'waiting', createdAt: fb.serverTimestamp(), updatedAt: fb.serverTimestamp(), round: 0, players: 1, public: listed };
       if (listed) entry.pin = p;                       // the way in, and only when there is one to give
       if (name) entry.host = name;
       if (battle) entry.name = battle;
-      announce(entry);
+      await fb.set(regRef(),entry).catch(()=>{});
       armRegisterCleanup();
       return p;
     }
@@ -3423,33 +3448,19 @@ const Net = (() => {
       // gets the request flow rather than a bare permission error from the
       // rules, which refuse the self-seating write for exactly this reason.
       if (lob.public === true && !mine) throw err('request-only');
-      // 'waiting' means nobody ever finished joining, so the seat is up for grabs
-      // even if a previous attempt left a uid behind. Past that, only our own seat lets us back in.
-      if (lob.status !== 'waiting' && !mine) throw err(lob.guestUid ? 'full' : 'in-progress');
-      const reclaimable = lob.status === 'waiting';
-
-      // Transact on the guestUid leaf, where null is a meaningful "seat is free"
-      // rather than the ambiguous "not loaded yet" of the whole lobby object.
-      let res;
-      try {
-        res = await fb.runTransaction(fb.ref(db, `${roomPath(p)}/lobby/guestUid`), cur => {
-          if (cur === null || cur === undefined) return uid;   // free — take it
-          if (cur === uid) return cur;                         // already ours (retry / reconnect)
-          if (reclaimable) return uid;                         // stale half-finished join
-          return;                                              // genuinely taken
-        });
-      } catch (e) { throw err('claim-failed', e && e.message); }
-      if (!res.committed || res.snapshot.val() !== uid) {
-        // Distinguish "somebody is really sitting there" from "the write was refused",
-        // so a rules problem can never masquerade as a full room again.
-        const seat = res.snapshot ? res.snapshot.val() : null;
-        throw (seat && seat !== uid)
-          ? err('full', 'seat held by another uid')
-          : err('claim-failed', `transaction not committed (seat=${JSON.stringify(seat)})`);
+      if(!mine){
+        if(lob.status!=='waiting'||lob.guestUid)throw err('full');
+        // Do not leave a partially claimed room open to another guest.
+        let res;
+        try{
+          res=await fb.runTransaction(lobbyRef(p),cur=>{
+            if(!cur||cur.status!=='waiting'||cur.guestUid||cur.public||cur.hostUid===uid||
+                cur.hostUid!==lob.hostUid||cur.createdAt!==lob.createdAt||expired(cur))return;
+            return {...cur,guestUid:uid,status:'deploying'};
+          },{applyLocally:false});
+        }catch(e){throw err('claim-failed',e?.message)}
+        if(!res.committed||res.snapshot.val()?.guestUid!==uid)throw err('full');
       }
-
-      // Seat won: move the room into deployment so the seat stops being reclaimable.
-      if (reclaimable) await fb.update(lobbyRef(p), { status: 'deploying' });
     } finally { off(); }
     pin = p; role = 'guest';
     listed = false;                       // a guest never writes the register
@@ -3551,7 +3562,7 @@ const Net = (() => {
     if (lob.status === 'closed') throw err('closed');
     const seat = r === 'host' ? lob.hostUid : lob.guestUid;
     if (seat !== uid) throw err('seat-lost');
-    pin = p; role = r;
+    pin = p; role = r;listed=r==='host'&&lob.public===true;roomName='';
     return lob;
   }
 
@@ -3567,17 +3578,40 @@ const Net = (() => {
   }
 
   /** Presence + live subscriptions. `fresh` is false when resuming after a refresh. */
-  async function attach(fresh, name) {
+  async function attach(fresh, name, battleName='') {
+    if(role==='host'&&battleName)roomName=battleName;
     myRef = fb.ref(db, `${roomPath(pin)}/players/${role}`);
     const seat = { uid, online: true, lastSeen: fb.serverTimestamp() };
     // Written with presence so it survives a refresh and arrives with the seat.
     if (typeof name === 'string') seat.name = name.slice(0, 16);
-    if (fresh) { seat.readyRound = -1; seat.rematchRound = -1; }
+    if(fresh){
+      const current=(await fb.get(myRef)).val();
+      if(!current){seat.readyRound=-1;seat.rematchRound=-1}
+    }
     await fb.update(myRef, seat);
-    // onDisconnect fires server-side when the tab closes or the socket drops.
-    fb.onDisconnect(myRef).update({ online: false, lastSeen: fb.serverTimestamp() });
+    // onDisconnect is one-shot. Register it again after every reconnect.
+    const connectedSeat=myRef;
+    unsubs.push(fb.onValue(fb.ref(db,'.info/connected'),async s=>{
+      if(!s.val()||myRef!==connectedSeat)return;
+      try{
+        await fb.onDisconnect(connectedSeat).update({online:false,lastSeen:fb.serverTimestamp()});
+        if(myRef!==connectedSeat)return;
+        await fb.update(connectedSeat,{online:true,lastSeen:fb.serverTimestamp()});
+        if(role==='host'&&pin){
+          const currentPin=pin;
+          armRegisterCleanup();
+          const lobby=await peek(currentPin);
+          if(myRef!==connectedSeat||currentPin!==pin||!lobby||lobby.hostUid!==uid||lobby.status==='closed')return;
+          listed=!!lobby.public;
+          const entry={status:lobby.status,public:listed,createdAt:lobby.createdAt,updatedAt:fb.serverTimestamp(),
+            players:lobby.guestUid?2:1,round:lobby.round,host:seat.name||'',name:roomName||''};
+          if(listed)entry.pin=currentPin;
+          await fb.set(regRef(),entry);
+        }
+      }catch(e){console.warn('Presence sync',e.code)}
+    }));
     clearInterval(beat);
-    beat = setInterval(() => { fb.update(myRef, { online: true, lastSeen: fb.serverTimestamp() }).catch(() => {}); }, 20000);
+    beat=setInterval(()=>{if(myRef===connectedSeat)fb.update(connectedSeat,{online:true,lastSeen:fb.serverTimestamp()}).catch(()=>{})},20000);
 
     const base = roomPath(pin);
     unsubs.push(fb.onValue(fb.ref(db, `${base}/lobby`), s => { if (s.exists()) H.lobby && H.lobby(s.val()); }));
@@ -3602,20 +3636,10 @@ const Net = (() => {
   const uploadFleet = ships => fb.set(fb.ref(db, `${roomPath(pin)}/fleets/${role}/ships`), ships);
   const setReady = round => fb.update(myRef, { readyRound: round });
   const setRematch = round => fb.update(myRef, { rematchRound: round });
-  const setStatus = status => { announce({ status }); return upd('/lobby', { status }); };
+  const setStatus = async status => { await upd('/lobby', { status }); announce({status}); };
   /** Hand the other end the sky. Cosmetic, so a failed write is shrugged off:
       the commander who pressed the button still gets their moonlight. */
   const setNight = on => (pin && db ? upd('/lobby', { night: !!on }).catch(() => {}) : Promise.resolve());
-  /** Whether this room runs mods. The host's call, written once at creation.
-      Unlike the sky this one is NOT shrugged off: a room where only one end
-      believes in mods is a room that will desync, so the caller has to know. */
-  const setMods = on => upd('/lobby', { mods: !!on });
-  /** Which theatre the room is fought in. The host's call, written once at
-      creation like the loadout — but unlike the loadout it is cosmetic, so a
-      refusal is survivable and the caller falls back to the default rather
-      than refusing to open the room. */
-  const setScene = id => upd('/lobby', { scene: String(id).slice(0, 24) });
-
   /** Atomic shot: append the move, bump seq, mark it pending and pass the turn.
       A single multi-path update, so the rules see a consistent picture.
       @param {{mod?: string, axis?: string}} [extra] the mod this shot was fired
@@ -3634,21 +3658,20 @@ const Net = (() => {
     const u = {};
     u[`moves/${key}/result`] = result;
     u['lobby/pending'] = null;
-    if (gameOver) { u['lobby/status'] = 'over'; u['lobby/winner'] = otherRole(role); announce({ status: 'over' }); }
-    return fb.update(fb.ref(db, roomPath(pin)), u);
+    if(gameOver){u['lobby/status']='over';u['lobby/winner']=otherRole(role)}
+    return fb.update(fb.ref(db,roomPath(pin)),u).then(()=>{if(gameOver)announce({status:'over'})});
   }
   const setReveal = ships => fb.set(fb.ref(db, `${roomPath(pin)}/reveal/${role}/ships`), ships);
   /** Read one move back, for repairing a shot whose ruling never landed. */
   const getMove = key => fb.get(fb.ref(db, `${roomPath(pin)}/moves/${key}`)).then(s => (s.exists() ? s.val() : null));
   /** Winner-by-forfeit when an opponent abandons the match. */
-  const claimWin = () => { announce({ status: 'over' }); return upd('/lobby', { status: 'over', winner: role, pending: null }); };
+  const claimWin = async () => { await upd('/lobby', { status:'over',winner:role,pending:null });announce({status:'over'}); };
   /** Host-side rematch reset: new round, empty move log, both boards unlocked. */
   const resetRoom = round => {
     const u = { moves: null, reveal: null };
     u['lobby/round'] = round; u['lobby/seq'] = 0; u['lobby/pending'] = null;
     u['lobby/turn'] = 'host'; u['lobby/status'] = 'deploying'; u['lobby/winner'] = null;
-    announce({ status: 'deploying', round });
-    return fb.update(fb.ref(db, roomPath(pin)), u);
+    return fb.update(fb.ref(db,roomPath(pin)),u).then(()=>announce({status:'deploying',round}));
   };
   /** Leave for good: host tears the room down, guest just frees the seat. */
   async function leave() {
@@ -3663,7 +3686,7 @@ const Net = (() => {
     }
     try {
       if (r === 'host') await fb.update(fb.ref(db, `rooms/${p}/lobby`), { status: 'closed', createdAt: 0 });
-      else await fb.update(fb.ref(db, `rooms/${p}/players/guest`), { online: false, lastSeen: Date.now() });
+      else await fb.update(fb.ref(db, `rooms/${p}/players/guest`), { online: false, lastSeen: fb.serverTimestamp() });
     } catch (e) { /* best effort */ }
     pin = null; role = null;
   }
@@ -3672,7 +3695,7 @@ const Net = (() => {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
     announce, unannounce, announceSolo, touchSolo, watchRooms, setListed, get listed() { return role === 'host' && listed; },
     knock, cancelKnock, watchKnocks, acceptKnock, declineKnock, get knocking() { return !!pendingKnock; },
-    uploadFleet, setReady, setRematch, setStatus, setNight, setMods, setScene, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
+    uploadFleet, setReady, setRematch, setStatus, setNight, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
     get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
   };
@@ -5087,7 +5110,9 @@ function armMod(id) {
     : def.picks ? `${def.name} armed — mark ${def.picks} sectors`
       : `${def.name} armed — select a target`, 'player');
   renderModBar();
-  R && R.clearHover && R.clearHover();
+  R?.clearHover?.();R?.clearAim?.();
+  if(activeAimPoint&&G.radarFocus)RCB.onCellHover(G.radarFocus,activeAimPoint.x,activeAimPoint.y);
+  else if(def.aim==='line')setStatus(def.name+' · '+(MX.axis==='row'?'Row':'Column')+' · R to switch','player');
 }
 function disarmMod(quiet) {
   if (!MX.armed) return false;
@@ -5096,6 +5121,7 @@ function disarmMod(quiet) {
   MX.marks.length = 0;                 // marks that were never committed are not marks
   ownReset();
   if (R && R.clearAim) R.clearAim();
+  hideTip();
   if (!quiet) { Sound.play('modDisarm'); log(`${def ? def.name : 'Mod'} stood down.`, 'sys'); }
   if (G.phase === 'battle' && G.turn === 'player' && !G.busy) setStatus('Awaiting firing solution', 'player');
   renderModBar();
@@ -5118,6 +5144,34 @@ function showMarks() {
  * turns a hull that Scuttle has in hand — the same key doing the same thing it
  * does in deployment, which is why it is not a new one.
  */
+let activeAimPoint=null;
+// The preview has the same bounds as the mod's ten-cell result.
+function sonarArt(){
+  const art=document.createElement('canvas');art.width=1600;art.height=160;
+  const c=art.getContext('2d');
+  c.scale(1.6,1.6);
+  const glow=c.createLinearGradient(0,0,0,100);
+  glow.addColorStop(0,'#0dfde4cf');glow.addColorStop(.5,'#00bfdd59');glow.addColorStop(1,'#0dfde4cf');
+  c.fillStyle=glow;c.fillRect(0,0,1000,100);
+  c.strokeStyle='#012c39';c.lineWidth=16;c.strokeRect(1,1,998,98);
+  c.strokeStyle='#abfff7';c.lineWidth=5;c.strokeRect(4,4,992,92);
+  for(let i=1;i<10;i++){
+    c.fillStyle='#e1ffff';c.fillRect(100*i-2,5,4,18);c.fillRect(100*i-2,77,4,18);
+  }
+  for(let j=0;j<2;j++){
+    c.save();if(j){c.translate(1000,0);c.scale(-1,1)}
+    c.fillStyle='#ffb742';c.fillRect(0,0,9,100);c.fillRect(0,0,43,9);c.fillRect(0,91,43,9);
+    for(let i=0;i<2;i++){
+      const x=20+i*21;c.beginPath();c.moveTo(x,23);c.lineTo(x+21,50);c.lineTo(x,77);
+      c.strokeStyle='#011d29';c.lineWidth=16;c.stroke();c.strokeStyle='#ffe39b';c.lineWidth=9;c.stroke();
+    }
+    c.restore();
+  }
+  return art;
+}
+function sonarLabel(cell){
+  return MX.axis==='row'?'Row '+ROWS[cell.r]:'Column '+(cell.c+1);
+}
 function swingMod() {
   const def = MX.armed ? Mods.get(MX.armed) : null;
   if (!def) return false;
@@ -5148,9 +5202,14 @@ function swingMod() {
     return true;
   }
   if (def.aim !== 'line') return false;
+  if (G.busy || G.turn!=='player')return true;
   MX.axis = MX.axis === 'row' ? 'col' : 'row';
   Sound.play('tab');
-  $('#modHint').textContent = `${def.name} armed — dragging down a ${MX.axis === 'row' ? 'row' : 'column'}. Click Enemy Waters.`;
+  const caption=MX.axis==='row'?'Row':'Column';
+  $('#modHint').textContent=def.name+' · '+caption+' · R to switch';
+  if(activeAimPoint&&G.radarFocus?.side==='enemy'){
+    RCB.onCellHover(G.radarFocus,activeAimPoint.x,activeAimPoint.y);
+  }else setStatus(def.name+' · '+caption+' · R to switch','player');
   return true;
 }
 
@@ -5261,7 +5320,7 @@ const modAway = (mod, cn) => `${mod.name} ${mod.smite ? 'called down on' : 'away
  */
 function markHull(side, cells) {
   if (!R || !R.mark || !cells) return;
-  for (const [rr, cc] of cells) R.mark(side, rr, cc, 'hit');
+  for (const [rr, cc] of cells) R.mark(side, rr, cc, 'hit',false);
 }
 /**
  * Points for the sectors a divine strike took that no round was ever fired at.
@@ -6056,7 +6115,7 @@ async function soloFire(r, c, mod, modInfo) {
   if (res.result === 'sunk') sinkCine(false, mod);
   const sinkFilm=await filmShot(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t) : [] });
   if (tok !== G.token) return;
-  G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
+  G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss',!mod?.smite);
   // A hull taken whole was holed everywhere at once: write the rest of her on.
   if (mod && mod.smite) markHull('enemy', res.cells);
   if (!hit) {
@@ -6074,7 +6133,7 @@ async function soloFire(r, c, mod, modInfo) {
     sunkBanner('enemy', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
-    await R.sink('enemy', res.ship, !!mod?.smite);
+    await R.sink('enemy', res.ship, !!mod?.smite,idx(r,c));
     if (tok !== G.token) return;
     cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
@@ -6277,7 +6336,7 @@ async function aiTurn(tok) {
   if (res.result === 'sunk') sinkCine(true, mod);
   const sinkFilm=await filmShot(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
-  G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
+  G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss',!mod?.smite);
   if (mod && mod.smite) markHull('player', res.cells);
   // A round they spent on nothing is a round that did not land on a hull: the
   // only thing we do that the board cannot be read for afterwards.
@@ -6295,7 +6354,7 @@ async function aiTurn(tok) {
     Sound.play('sink', { pan: PAN.player }); shockDOM(false);
     sunkBanner('player', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
-    await R.sink('player', res.ship, !!mod?.smite);
+    await R.sink('player', res.ship, !!mod?.smite,idx(r,c));
     if (tok !== G.token) return;
     cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
@@ -6352,14 +6411,14 @@ async function replaySink(){
     shotVoice(mod,PAN[target],true);sinkCine(target==='player',mod);
     await shotFx(mod,{...shot,origin:clip.kind===R.kind?shot.origin:null});
     if(!current())return;
-    R.mark(target,r,c,'hit');
+    R.mark(target,r,c,'hit',!mod?.smite);
     if(mod?.smite)markHull(target,shot.cells);
     Sound.play('hit',{big:true,pan:PAN[target]});
     await sleep(650);
     if(!current())return;
     Sound.play('sink',{pan:PAN[target]});shockDOM(false);
     sunkBanner(target,ship,shot.label,mod?.smite?'taken whole':'');
-    await R.sink(target,ship,!!mod?.smite);
+    await R.sink(target,ship,!!mod?.smite,idx(r,c));
   }catch(e){console.warn('Ship replay',e)}
   finally{if(playingBack===run)stopReview()}
 }
@@ -6717,7 +6776,9 @@ function maybeStartPvpBattle() {
   if (G.mode !== 'pvp' || G.phase !== 'deploy' || PVP.started) return;
   if (!PVP.myReady || !PVP.oppReady) return;
   PVP.started = true;
-  if (PVP.role === 'host') Net.setStatus('battle').catch(() => {});
+  if(PVP.role==='host')Net.setStatus('battle').catch(()=>{
+    if(G.mode==='pvp'&&G.phase==='battle')log('The relay has not confirmed battle start. Reconnect to check the room.', 'sys');
+  });
   beginPvpBattle();
 }
 function beginPvpBattle() {
@@ -6861,7 +6922,7 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
   if (res.result === 'sunk') sinkCine(false, mod);
   const sinkFilm=await filmShot(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t || modTarget(r, c)) : [] });
   if (tok !== G.token) return;
-  G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
+  G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss',!mod?.smite);
   if (mod && mod.smite) markHull('enemy', res.cells);
   if (!hit) {
     if (mod && mod.smite) dudWord(true, cn, mod);
@@ -6892,7 +6953,7 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
     sunkBanner('enemy', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
-    await R.sink('enemy', res.ship, !!mod?.smite);
+    await R.sink('enemy', res.ship, !!mod?.smite,idx(r,c));
     if (tok !== G.token) return;
     cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
@@ -7052,7 +7113,7 @@ async function playIncoming(r, c, res, tok, mod, mt) {
   if (res.result === 'sunk') sinkCine(true, mod);
   const sinkFilm=await filmShot(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
-  G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
+  G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss',!mod?.smite);
   if (mod && mod.smite) markHull('player', res.cells);
   if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); quickSignal(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They have been told it was a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
   else if (!hit) {
@@ -7068,7 +7129,7 @@ async function playIncoming(r, c, res, tok, mod, mt) {
     Sound.play('sink', { pan: PAN.player }); shockDOM(false);
     sunkBanner('player', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
-    await R.sink('player', res.ship, !!mod?.smite);
+    await R.sink('player', res.ship, !!mod?.smite,idx(r,c));
     if (tok !== G.token) return;
     cineOff(); renderRoster(); offerSinkReplay(sinkFilm);
   }
@@ -7366,7 +7427,14 @@ function onOpponentPresence(online) {
 }
 async function claimVictory() {
   if (!PVP.claimable || G.phase === 'over') return;
-  try { await Net.claimWin(); } catch (e) { /* the room may already be gone */ }
+  const claimToken=G.token;
+  try { await Net.claimWin(); } catch (e) {
+    if(G.token!==claimToken)return;
+    log('Victory was not confirmed. Check the connection and opponent status.', 'sys');
+    if(!PVP.oppOnline)$('#pvpBarMsg').textContent='Claim not confirmed. Check the connection and retry.';
+    return;
+  }
+  if(G.token!==claimToken||G.phase==='over')return;
   document.body.classList.remove('oppgone');
   clearSinkClip(); G.token++; clearQueue();
   G.phase = 'battle'; G.busy = false;
@@ -8151,7 +8219,7 @@ async function enterRoom(fresh, seenKeys) {
   regSeats = 0;
   if (seenKeys) for (const k of seenKeys) PVP.seen.add(k);
   // The callsign rides in with the seat, so it survives a refresh on either side.
-  await Net.attach(fresh, PVP.myName);
+  await Net.attach(fresh, PVP.myName, PVP.battle);
   saveSession();
   renderRoomInfo();
 }
@@ -8161,35 +8229,11 @@ async function createRoom() {
   $('#lbBusyBack').querySelector('.lbl').textContent = 'Cancel';
   try {
     PVP.battle = myBattleName();
-    const p = await Net.createRoom({ listed: wantListed, name: PVP.myName, battle: PVP.battle });
-    /* Mods belong to the room, and this is the one moment they are decided.
-       Written before the listeners go on, so the first snapshot either end
-       sees already carries the answer. If the rules have not been
-       republished the write is refused — and then this room runs vanilla
-       rather than running with the two commanders disagreeing about what is
-       legal to fire. */
-    MX.on = false;
-    if (MX.want && modsAvailable()) {
-      try { await Net.setMods(true); MX.on = true; }
-      catch (e) {
-        console.warn('setMods refused', e && e.code, e);
-        log('Mods could not be enabled for this room — the database rules need republishing (lobby/mods). Running vanilla.', 'sys');
-      }
-    }
+    const mods=!!(MX.want&&modsAvailable());
+    const p=await Net.createRoom({listed:wantListed,name:PVP.myName,battle:PVP.battle,mods,
+      scene:SKY.scene===SCENE_DEFAULT.id?null:SKY.scene});
+    MX.on=mods;
     resetMods();
-    /* The theatre, likewise the host's call and likewise written once — but
-       cosmetic, so a refusal costs nothing that can be fired. The host drops
-       back to the default so that both ends are at least looking at the same
-       sea. A room in the default theatre writes no field at all, which is why
-       an older set of rules still opens one. */
-    if (SKY.scene !== SCENE_DEFAULT.id) {
-      try { await Net.setScene(SKY.scene); }
-      catch (e) {
-        console.warn('setScene refused', e && e.code, e);
-        log(`The ${theatre().name} theatre could not be set for this room — the database rules need republishing (lobby/scene). Fighting in ${SCENE_DEFAULT.name}.`, 'sys');
-        applyScene(SCENE_DEFAULT.id);
-      }
-    }
     PVP.round = 0; PVP.started = false; PVP.finished = false;
     await enterRoom(true);
     G.mode = 'pvp';
@@ -9733,9 +9777,36 @@ function initDisplay(){
 }
 
 let reviewing=-1;
+let reviewHits=0;
+function previewSections(len,n){
+  // Open the middle first, then alternate towards the bow and stern.
+  const mid=Math.floor((len-1)/2);
+  return Array.from({length:n},(_,i)=>mid+(i%2===0?-i/2:(i+1)/2));
+}
+function syncReviewControls(){
+  const [name,hull,deck,trim]=fleetStyles[SET.fleetStyle],len=FLEET[reviewing].len;
+  $('#paintName').textContent=name;
+  $('#paintReadout i').style.background='linear-gradient(115deg,'+paintHex(hull)+' 44%,'+paintHex(trim)+' 44% 56%,'+paintHex(deck)+' 56%)';
+  const restore=reviewHits===len-1;
+  $('#testLabel').textContent=restore?'Restore hull':'Test hit';
+  $('#trialHit').title=restore?'Restore all damaged sections':'Preview a hit on this design';
+  $('#trialHit').setAttribute('aria-label',$('#testLabel').textContent+' · '+(len-reviewHits)+' of '+len+' sections intact');
+  const lost=previewSections(len,reviewHits);
+  $('#hullPips').innerHTML=Array.from({length:len},(_,i)=>lost.includes(i)?'<i class="lost"></i>':'<i></i>').join('');
+}
+function cyclePaint(step){
+  const keys=Object.keys(fleetStyles);
+  setSetting('fleetStyle',keys[(keys.indexOf(SET.fleetStyle)+keys.length+step)%keys.length]);
+  syncReviewControls();R.inspect(reviewing,true);Sound.play('tab');
+}
+function previewDamage(){
+  reviewHits=(reviewHits+1)%FLEET[reviewing].len;
+  syncReviewControls();R.inspect(reviewing,true,reviewHits>0);Sound.play('tab');
+}
 function reviewHull(index){
   if(!R?.inspect||G.phase!=='lobby')return;
   reviewing=(index+FLEET.length)%FLEET.length;
+  reviewHits=0;syncReviewControls();
   const h=FLEET[reviewing];
   document.body.classList.add('dockOpen');
   $('#inspection').hidden=false;
@@ -9753,6 +9824,9 @@ function exitDock(){
   $('#viewFleet').focus({preventScroll:true});
 }
 function bindDock(){
+  $('#prevPaint').onclick=()=>cyclePaint(-1);
+  $('#nextPaint').onclick=()=>cyclePaint(1);
+  $('#trialHit').onclick=()=>previewDamage();
   $('#viewFleet').onclick=()=>reviewHull(0);
   $('#prevHull').onclick=()=>reviewHull(reviewing-1);
   $('#nextHull').onclick=()=>reviewHull(reviewing+1);
@@ -9768,6 +9842,7 @@ function bindDock(){
       const next=buttons.indexOf(document.activeElement)+(e.shiftKey?-1:1);
       buttons[(next+buttons.length)%buttons.length].focus();
     }else if(e.key==='Escape')exitDock();
+    else if(e.key==='ArrowUp'||e.key==='ArrowDown')cyclePaint(e.key==='ArrowDown'?1:-1);
     else if(e.key==='ArrowRight'||e.key==='ArrowLeft')reviewHull(reviewing+(e.key==='ArrowRight'?1:-1));
     else return;
     e.preventDefault();
@@ -9913,7 +9988,7 @@ function initHUD() {
     if (e.key === ' ' || e.code === 'Space') { if (tag === 'button' || isOpen('result')) return; e.preventDefault(); R && R.cam.reset(); }
     // 1..9 arm a mod, in the order the bar shows them.
     else if (e.key >= '1' && e.key <= '9' && modsLive()) { const d = Mods.all[+e.key - 1]; if (d) armMod(d.id); }
-    else if (e.key === 'r' || e.key === 'R') { if (!swingMod()) rotate(); }
+    else if (e.key === 'r' || e.key === 'R') { if (!e.repeat && !swingMod()) rotate(); }
     else if (e.key === 'h' || e.key === 'H' || e.key === '?') { isOpen('help') ? closeModal('help') : openModal('help', '#coordIn'); }
     else if (e.key === 'm' || e.key === 'M') toggleSound();
     else if (e.key === 'n' || e.key === 'N') toggleNight();
@@ -9953,7 +10028,7 @@ const RCB = {
   },
   onCellHover(cell, x, y) {
     if(playingBack)return;
-    G.radarFocus=cell;
+    G.radarFocus=cell;activeAimPoint=cell?{x,y}:null;
     $('#dial').textContent=cell ? coordName(cell.r,cell.c) : '––';
     $('#dial').classList.toggle('enemy',cell?.side==='enemy');
     if (G.phase === 'deploy') {
@@ -9983,10 +10058,20 @@ const RCB = {
       const def = modsLive() && MX.armed ? Mods.get(MX.armed) : null;
       if (def) {
         const t = modTarget(cell.r, cell.c), chk = modLegal(def, t);
-        if (R.aim) R.aim('enemy', modFootprint(def, t), def.strikes ? idx(cell.r, cell.c) : -1);
+        const line=def.aim==='line';
+        if (R.aim) R.aim('enemy', modFootprint(def, t), def.strikes ? idx(cell.r, cell.c) : -1,line?t.axis:null);
+        if(line&&chk.ok){
+          R.clearHover();
+          const label=sonarLabel(cell);
+          const msg=def.name+' · '+label+' · R to switch';
+          if($('#modHint').textContent!==msg)$('#modHint').textContent=msg;
+          if($('#status').textContent!==msg)setStatus(msg,'player');
+          showTip(x,y,(t.axis==='row'?'↔  ':'↕  ')+label.toUpperCase()+'   /   10 CELLS','sonar');
+          return;
+        }
         if (chk.ok) {
           R.setHover('enemy', cell.r, cell.c);
-          const where = def.aim === 'line' ? (MX.axis === 'col' ? `COLUMN ${cell.c + 1}` : `ROW ${ROWS[cell.r]}`) : coordName(cell.r, cell.c);
+          const where = coordName(cell.r,cell.c);
           /* A marks mod is mid-decision for five clicks, so the tip counts
              them down rather than repeating the blurb: which mark this one
              would be, and what it does. The first is the one that goes now,
@@ -10008,6 +10093,10 @@ const RCB = {
         showTip(x, y, `TARGET ${coordName(cell.r, cell.c)}${rk === 2 ? ' · CONTACT' : rk === 1 ? ' · read clear' : ''}`, '');
       }
       return;
+    }
+    if(G.phase==='battle'&&G.turn==='player'&&!G.busy&&MX.armed&&Mods.get(MX.armed)?.aim==='line'){
+      const msg='Sonar Sweep · '+(MX.axis==='row'?'Row':'Column')+' · R to switch';
+      if($('#status').textContent!==msg)setStatus(msg,'player');if($('#modHint').textContent!==msg)$('#modHint').textContent=msg;
     }
     if (R.clearAim && !showMarks()) R.clearAim();
     R.clearHover(); hideTip();
@@ -12192,9 +12281,7 @@ function createThreeRenderer(THREE, host, cb) {
     shipMats.player=fleetPaint[style];clearGhost();
     for(const o of Object.values(shipObjs.player)){
       if(o.sunk)continue;
-      const old=o.model;
-      o.model=buildShipModel(o.id,o.length,'player');
-      o.tilt.remove(old);o.tilt.add(o.model);disposeObject(old);
+      fitDamage(o,'player',o.damage,true);
     }
   }
 
@@ -12712,6 +12799,162 @@ function createThreeRenderer(THREE, host, cb) {
     return g;
   }
 
+  // Damage is a projection of the marked cells. Cut the geometry of a fresh
+  // instance at the ruptures, leaving the shared ship prototypes untouched.
+  function shearGeometry(source,offset,holes){
+    const a=source.attributes,ix=source.index;
+    const attr=Object.entries(a),width=attr.reduce((sum,[,v])=>sum+v.itemSize,0);
+    const out=attr.map(()=>[]),left=[],right=[];
+    const vertex=i=>{
+      const v=[];
+      for(const [,field] of attr){
+        const n=field.itemSize;
+        for(let k=0;k<n;k++)v.push(field.array[i*n+k]);
+      }
+      return v;
+    };
+    function emit(v){
+      let j=0;
+      const x=v[0]+offset;
+      let edge=1;
+      for(const h of holes)edge=Math.min(edge,Math.abs(x-h.x)-h.rad);
+      const char=.13+.87*phaseRamp(edge,.004,.166);
+      for(let i=0;i<attr.length;i++){
+        const [key,f]=attr[i];
+        for(let k=0;k<f.itemSize;k++,j++)out[i].push(v[j]*(key==='color'?char:1));
+      }
+    }
+    function trim(poly,plane,sign){
+      const result=[];
+      let prev=poly[poly.length-1],d=(prev[0]-plane)*sign;
+      for(const v of poly){
+        const f=(v[0]-plane)*sign;
+        if((f<0)!==(d<0)){
+          const t=d/(d-f),cross=new Array(width);
+          for(let j=0;j<width;j++)cross[j]=prev[j]+(v[j]-prev[j])*t;
+          result.push(cross);
+        }
+        if(f>=0)result.push(v);
+        prev=v;d=f;
+      }
+      return result;
+    }
+    for(const h of holes){left.push(h.x-h.rad-offset);right.push(h.x+h.rad-offset)}
+    const count=ix?ix.count:a.position.count;
+    for(let i=0;i<count;i+=3){
+      const j=ix?ix.getX(i):i,k=ix?ix.getX(i+1):i+1,l=ix?ix.getX(i+2):i+2;
+      const x=a.position.getX(j),y=a.position.getX(k),z=a.position.getX(l);
+      const low=Math.min(x,y,z),high=Math.max(x,y,z);
+      let polys=null;
+      for(let h=0;h<left.length;h++){
+        if(low>=right[h]||high<=left[h])continue;
+        if(low>=left[h]&&high<=right[h]){polys=[];break}
+        if(!polys)polys=[[vertex(j),vertex(k),vertex(l)]];
+        const next=[];
+        for(const poly of polys){
+          const lo=trim(poly,left[h],-1),hi=trim(poly,right[h],1);
+          if(lo.length>=3)next.push(lo);if(hi.length>=3)next.push(hi);
+        }
+        polys=next;
+      }
+      if(!polys){emit(vertex(j));emit(vertex(k));emit(vertex(l));continue}
+      for(const poly of polys)for(let n=2;n<poly.length;n++){emit(poly[0]);emit(poly[n-1]);emit(poly[n])}
+    }
+    const geo=new THREE.BufferGeometry();
+    attr.forEach(([k,f],i)=>geo.setAttribute(k,new THREE.Float32BufferAttribute(out[i],f.itemSize)));
+    if(out[0].length)geo.computeBoundingSphere();
+    return geo;
+  }
+  function breachModel(model,id,len,sections){
+    if(!sections.length)return;
+    const holes=sections.map(i=>({x:((len-1)/2-i)*.956,rad:.13+.019*((i+len)%3)+.04*sections.length/len}));
+    for(const m of model.children){
+      if(!m.isMesh)continue;
+      if(m.name==='Search radar'){
+        m.visible=!holes.some(h=>Math.abs(m.position.x-h.x)<.28);continue;
+      }
+      m.geometry=shearGeometry(m.geometry,m.position.x,holes);
+      if(!m.geometry.attributes.position.count)m.visible=false;
+    }
+    const wreck=fabrication(),embers=fabrication();
+    const draft={carrier:.218,battleship:.163,destroyer:.119,submarine:.098,cruiser:.148}[id];
+    const beam={carrier:.59,battleship:.54,destroyer:.31,submarine:.3,cruiser:.405}[id];
+    for(const {x,rad} of holes){
+      const w=beam*(1-.35*(2*x/len)**2);
+      // Submerged keel, buckled bulkheads, exposed frames and hot seams.
+      wreck.box(0x131e26,x,.018,0,rad*2+.035,.095,w*.61);
+      for(const side of [-1,1]){
+        const edge=x+side*rad;
+        wreck.box(0x242327,edge,.045,0,.046,draft*1.23,w*.84,0,0,.12*side);
+        for(let k=-3;k<=3;k++){
+          const q=Math.sin(k*48+edge*93),z=k*w/7,y=draft*(.59+.23*q);
+          wreck.box(k%2?0x3c3937:0x181b21,edge-side*.046,y,z,.118,.037,w*.16,.32*q,.22*q,side*(.43+q*.67));
+          if(k%2)embers.box(k===1?0xffcf65:0xf04c16,edge-side*.091,y+.024,z,.047,.018,w*.1,0,0,.53*q);
+        }
+      }
+      for(let k=-1;k<=1;k++){
+        const z=k*w*.26;
+        wreck.rod(0x3d3631,[x-rad,.075,z],[x+rad,.055,z+.03],.014);
+        embers.rod(0xff651f,[x-.056,.08,z],[x+.032,.085,z+.01],.008);
+      }
+    }
+    wreck.finish(model,steel,'Shattered bulkheads');embers.finish(model,lamps,'Exposed seams');
+    model.userData.breaches=sections.slice();
+  }
+  function fitDamage(o,side,hits,force=false){
+    if(!force&&hits.join(',')===o.damage.join(','))return;
+    const old=o.model,model=buildShipModel(o.id,o.length,side);
+    if(hits.length)breachModel(model,o.id,o.length,hits);
+    o.damage=hits;o.model=model;o.tilt.remove(old);disposeObject(old);o.tilt.add(model);
+    const fraction=hits.length/o.length;
+    const trim=hits.reduce((sum,i)=>sum+(.5-i/(o.length-1)),0);
+    o.tilt.position.y=-.04*fraction;
+    o.tilt.rotation.set(fraction*.155,0,-trim*.048);
+  }
+  function refreshHullDamage(side,o,skip=-1){
+    if(o.sunk||!o.ship.placed)return;
+    const s=o.ship,parts=shipCells(s.r,s.c,s.len,s.horiz);
+    const damaged=[];
+    parts.forEach(([r,c],i)=>{
+      const k=idx(r,c);
+      if(k!==skip&&boards[side].cells.get(k)?.type==='hit')damaged.push(i);
+    });
+    if(damaged.length<s.len)fitDamage(o,side,damaged);
+  }
+  // A remote contact shows the same local scrap at any occupied cell. Its
+  // shape must never give away a class, heading or unhit section.
+  function scarContact(B,cell,r,c){
+    const batch=fabrication(),k=r*10+c;
+    for(let j=0;j<8;j++){
+      const a=j*2.4+k,d=.1+.18*(j%3)/2;
+      batch.box(j%3?0x313a41:0xa66337,d*Math.cos(a),.03,d*Math.sin(a),.17,.078,.076,.45*Math.cos(a),a,.55*Math.sin(a));
+    }
+    const cap=batch.finish(B.markers,steel,'Contact debris');
+    cap.position.set(c-4.5,TOP+.03,r-4.5);cell.scrap=cap;
+  }
+  function tearPlates(point,example=null){
+    if(cb.reducedMotion()||!cb.settings().cinemaFx)return;
+    sequence('Sheared armour',1.4,g=>{
+      g.position.copy(point);
+      if(example)g.scale.setScalar(.47);
+      const flare=example&&cb.settings().flashes?luminous(g,new THREE.IcosahedronGeometry(1,1),0xffc05d,true):null;
+      const chunks=[],box=new THREE.BoxGeometry(1,1,1);
+      for(let i=0;i<(cb.settings().perf?7:13);i++){
+        const a=i*2.4,sz=rnd(.065,.18),v=rnd(.68,2.2);
+        const m=luminous(g,box,[0x38424d,0x8e9ba1,0x242835,0xff9038][i%4]);
+        m.scale.set(sz*1.5,sz*.31,sz*.72);
+        chunks.push({m,vel:new V3(v*Math.cos(a),rnd(2.2,5.2),v*Math.sin(a)),a});
+      }
+      return t=>{
+        if(example&&example!==displayHull){g.visible=false;return}
+        if(flare){flare.scale.setScalar(.09+.35*phaseRamp(t,0,.085));flare.material.opacity=1-phaseRamp(t,.06,.29)}
+        for(const {m,vel,a} of chunks){
+          m.position.copy(vel).multiplyScalar(t);m.position.y+=.17-5.1*t*t;
+          m.visible=m.position.y>0;m.rotation.set(t*8,a+t*6,a*t);
+        }
+      };
+    });
+  }
   function placeObj(root, s) {
     const cx = (s.horiz ? s.c + (s.len - 1) / 2 : s.c) - 4.5, cz = (s.horiz ? s.r : s.r + (s.len - 1) / 2) - 4.5;
     root.position.set(cx, -waterPlane.constant, cz); root.rotation.set(0, s.horiz ? Math.PI : Math.PI / 2, 0);  // bow faces the chosen bow cell
@@ -12719,14 +12962,14 @@ function createThreeRenderer(THREE, host, cb) {
   function buildShipObj(side, s) {
     const model = buildShipModel(s.id, s.len, side), tilt = new THREE.Group(), root = new THREE.Group();
     tilt.add(model); root.add(tilt); placeObj(root, s); boards[side].ships.add(root);
-    const o = { root, tilt, model, length:s.len, sunk: false, phase: Math.random() * 6, id: s.id }; shipObjs[side][s.id] = o; return o;
+    const o = { root, tilt, model, ship:s,damage:[],length:s.len, sunk: false, phase: Math.random() * 6, id: s.id }; shipObjs[side][s.id] = o; return o;
   }
   function syncFleet(board) {
     if (!boards.player) return;
     for (const s of board.ships) {
       let o = shipObjs.player[s.id];
       if (!o) o = buildShipObj('player', s);
-      o.root.visible = s.placed; if (s.placed) placeObj(o.root, s);
+      o.ship=s;o.root.visible = s.placed; if (s.placed) placeObj(o.root, s);
     }
   }
   function setupEnemy(board) {
@@ -12735,7 +12978,7 @@ function createThreeRenderer(THREE, host, cb) {
     for (const s of board.ships) { const o = buildShipObj('enemy', s); o.root.visible = false; }   // hidden until sunk
   }
   /** PvP: an enemy hull only learns its coordinates when it is sunk or revealed. */
-  function placeEnemyShip(s) { const o = shipObjs.enemy[s.id]; if (o && s.placed) placeObj(o.root, s); }
+  function placeEnemyShip(s) { const o = shipObjs.enemy[s.id]; if (o && s.placed) {o.ship=s;placeObj(o.root,s)} }
   function wreckify(o) {
     o.root.traverse(m => {
       if (!m.isMesh || m.userData.wreck) return;
@@ -12746,11 +12989,11 @@ function createThreeRenderer(THREE, host, cb) {
   }
   function sinkInstant(side, s) {
     const o = shipObjs[side][s.id]; if (!o) return; o.sunk = true; o.root.visible = true;
-    o.tilt.rotation.set(0.4, 0, 0.18); o.tilt.position.y = -1.52; wreckify(o); markSunk(side, s);
+    o.tilt.rotation.set(0.4, 0, 0.18); o.tilt.position.y = -1.52; wreckify(o);o.root.visible=!cb.settings().cinemaFx||cb.reducedMotion(); markSunk(side, s);
   }
   function revealShips(side, board) {
     // s.placed matters in PvP: an enemy hull has no coordinates until it is revealed.
-    for (const s of board.ships) { const o = shipObjs[side][s.id]; if (o && s.placed && !s.sunk && !(boards[side] && boards[side].destroyed)) { placeObj(o.root, s); o.root.visible = true; } }
+    for (const s of board.ships) { const o = shipObjs[side][s.id]; if (o && s.placed && !s.sunk && !(boards[side] && boards[side].destroyed)) { placeObj(o.root, s);o.ship=s;refreshHullDamage(side,o);o.root.visible = true; } }
   }
 
   /* ---- ghost preview & reticle ---- */
@@ -12826,15 +13069,33 @@ function createThreeRenderer(THREE, host, cb) {
   const aimMat = new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.2, depthWrite: false, fog: false });
   const aimHotMat = new THREE.MeshBasicMaterial({ color: 0xffb340, transparent: true, opacity: 0.3, depthWrite: false, fog: false });
   const aimPool = [];
-  let aimPulse = 0;
+  const strip=sonarArt(),mapScan=new THREE.CanvasTexture(strip);
+  mapScan.colorSpace=THREE.SRGBColorSpace;mapScan.anisotropy=4;
+  const sonarGroup=new THREE.Group();sonarGroup.name='Sonar preview';
+  function scanPlane(width,material,order){
+    const geo=new THREE.PlaneGeometry(width,1);geo.rotateX(-Math.PI/2);
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,toneMapped:false,...material}));
+    m.renderOrder=order;sonarGroup.add(m);return m;
+  }
+  scanPlane(10,{map:mapScan},6);
+  const tracer=scanPlane(.083,{color:0xffffff,opacity:.95},7);
+  sonarGroup.visible=false;scene.add(sonarGroup);
   /**
    * Wash every cell the shot will cover, with the live one picked out warm.
    * @param {number[]} cells cell indices
    * @param {number} hot the cell that resolves as a real shot, or -1
    */
-  function aim(side, cells, hot) {
+  function aim(side, cells, hot, axis=null) {
+    sonarGroup.visible=false;
     const B = boards[side];
     if (!B || !cells || !cells.length) return clearAim();
+    if(axis){
+      aimGroup.visible=false;sonarGroup.visible=true;
+      const [r,c]=rc(cells[0]),col=axis==='col';
+      sonarGroup.position.copy(cellWorld(side,col?4.5:r,col?c:4.5));
+      sonarGroup.position.y=TOP+.072;sonarGroup.rotation.y=col?-Math.PI/2:0;
+      return;
+    }
     while (aimPool.length < cells.length) {
       const m = new THREE.Mesh(cellGeo, aimMat); m.renderOrder = 2; aimGroup.add(m); aimPool.push(m);
     }
@@ -12847,7 +13108,7 @@ function createThreeRenderer(THREE, host, cb) {
     for (let n = cells.length; n < aimPool.length; n++) aimPool[n].visible = false;
     aimGroup.visible = true;
   }
-  function clearAim() { aimGroup.visible = false; }
+  function clearAim() { aimGroup.visible = sonarGroup.visible = false; }
 
   /* ---- the Aegis battery, standing over a hull ----
      The one piece of mod state the water cannot carry. Every other defence
@@ -14221,10 +14482,10 @@ function createThreeRenderer(THREE, host, cb) {
     const w = s.len;
     for (const [bw, bd, x, z] of [[w + 0.04, 0.04, 0, 0.49], [w + 0.04, 0.04, 0, -0.49], [0.04, 1.02, w / 2, 0], [0.04, 1.02, -w / 2, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, bd), fm); b.position.set(x, 0.02, z); b.renderOrder = 5; g.add(b); }
     B.markers.add(g);
-    for (const [r, c] of shipCells(s.r, s.c, s.len, s.horiz)) { const cm = B.cells.get(r * 10 + c); if (cm) { cm.sym.visible = false; cm.shade.visible = false; cm.sunk = true; } }
+    for (const [r, c] of shipCells(s.r, s.c, s.len, s.horiz)) { const cm = B.cells.get(r * 10 + c); if (cm) { cm.sym.visible = false; cm.shade.visible = false; cm.sunk = true;if(cm.scrap)cm.scrap.visible=false; } }
     for (const f of fires) if (f.side === side && shipCells(s.r, s.c, s.len, s.horiz).some(([r, c]) => r === f.r && c === f.c)) { f.sunk = true; f.sprites.forEach(x => { x.visible = false; }); f.glow.visible = false; }
   }
-  function mark(side, r, c, type) {
+  function mark(side, r, c, type, live=true) {
     const B = boards[side]; if (!B) return; const key = r * 10 + c; if (B.marks.has(key)) return; B.marks.add(key);
     // A cell that has been fired into has nothing left for a reading to say.
     const rm = B.recon.get(key); if (rm) { rm.visible = false; }
@@ -14237,7 +14498,14 @@ function createThreeRenderer(THREE, host, cb) {
     const sym = new THREE.Mesh(symGeo, dry ? B.mats.miss : B.mats.hit); sym.position.set(x, onShip ? TOP + 0.36 : TOP + 0.022, z); sym.renderOrder = onShip ? 8 : 3;
     if (onShip) sym.scale.setScalar(0.8);
     B.markers.add(shade, sym); B.cells.set(key, { shade, sym, type, sunk: false, base: sym.scale.x });
-    if (type === 'hit') addFire(side, r, c, onShip);
+    if(type==='hit'){
+      addFire(side,r,c,onShip);
+      if(!onShip)scarContact(B,B.cells.get(key),r,c);
+      if(live){
+        if(onShip)for(const o of Object.values(shipObjs.player))refreshHullDamage(side,o);
+        tearPlates(cellWorld(side,r,c));
+      }
+    }
   }
   /**
    * Take a mark back off a cell. Damage control reopens a square, and a decoy
@@ -14254,7 +14522,9 @@ function createThreeRenderer(THREE, host, cb) {
     if (!B.marks.has(key)) return;
     B.marks.delete(key);
     const cm = B.cells.get(key);
+    if(cm?.scrap){B.markers.remove(cm.scrap);disposeObject(cm.scrap)}
     if (cm) { if (cm.shade) B.markers.remove(cm.shade); if (cm.sym) B.markers.remove(cm.sym); B.cells.delete(key); }
+    if(side==='player')for(const o of Object.values(shipObjs.player))refreshHullDamage(side,o);
     for (const f of fires) {
       if (f.side !== side || f.r !== r || f.c !== c || f.sunk) continue;
       f.sunk = true; f.sprites.forEach(s => { s.visible = false; }); f.glow.visible = false;
@@ -14369,7 +14639,12 @@ function createThreeRenderer(THREE, host, cb) {
         const id=Math.floor((s.horiz?p.x:p.z)*2)*2+Number((s.horiz?p.z:p.x)>0);
         if(!batches.has(id))batches.set(id,{v:[],c:[]});
         const b=batches.get(id);
-        for(const v of tri){b.v.push(v.x,v.y,v.z);b.c.push(col.r,col.g,col.b)}
+        for(let j=0;j<3;j++){
+          const v=tri[j],paint=attributes.color,n=index?index.getX(i+j):i+j;
+          b.v.push(v.x,v.y,v.z);
+          if(paint)b.c.push(paint.getX(n)*col.r,paint.getY(n)*col.g,paint.getZ(n)*col.b);
+          else b.c.push(col.r,col.g,col.b);
+        }
       }
     });
     const metal=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.67,side:THREE.DoubleSide});
@@ -14386,48 +14661,56 @@ function createThreeRenderer(THREE, host, cb) {
       return {mesh,v,point,spin:new V3(rnd(-8,8),rnd(-5,5),rnd(-7,7))};
     });
   }
-  async function judgmentBreak(side,s,o){
+  async function ruptureHull(side,s,o,judged,last){
     const ep=epoch,st=cb.settings(),mid=o.root.getWorldPosition(new V3());
     mid.y=TOP+.18;
     const cells=shipCells(s.r,s.c,s.len,s.horiz);
     const pts=cells.map(([r,c])=>{const p=cellWorld(side,r,c);p.y=mid.y;return p});
+    const start=Math.max(0,cells.findIndex(([r,c])=>idx(r,c)===last));
+    const split=judged?.36:.6;
     if(st.finisherCam)startCine(v=>{
       const k=phaseRamp(cine.t,0,1.75),a=(s.horiz?.38:1.19)+.44*k;
       const d=(6.5+3.5*k)/Math.min(1,Math.max(.53,camera.aspect*1.25));
       v.pos.set(mid.x+d*Math.sin(a),mid.y+3.5+3*k,mid.z+d*Math.cos(a));
       v.look.copy(mid);v.look.y+=.72*(1-k);
     });
-    await sequence('Judgment • hull rupture',2.42,g=>{
+    await sequence(judged?'Judgment • hull rupture':'Hull breakup',judged?2.42:2.96,g=>{
       const parts=hullFragments(g,o.model,mid,s),lobes=[],skin=fireSkin(false);
+      if(!judged)for(const piece of parts){
+        piece.v.y*=.62;piece.v.x*=.58;piece.v.z*=.58;piece.spin.multiplyScalar(.58);
+      }
       const geo=new THREE.IcosahedronGeometry(1,4);
       pts.forEach((p,i)=>{
         const m=new THREE.Mesh(geo,skin);m.position.copy(p);m.visible=false;g.add(m);
-        lobes.push({m,p,at:.36+.055*Math.abs(i-(pts.length-1)/2),live:false});
+        lobes.push({m,p,at:judged?split+.055*Math.abs(i-(pts.length-1)/2):.19+.082*Math.abs(i-start),live:false});
       });
       let broken=false;
       return t=>{
-        if(t>=.36&&!broken){
+        if(t>=split&&!broken){
           broken=true;o.root.visible=false;
           for(const f of fires)if(f.side===side&&cells.some(([r,c])=>r===f.r&&c===f.c)){
             f.sunk=true;f.sprites.forEach(x=>x.visible=false);f.glow.visible=false;
           }
-          cb.fx('judge-hit',{pan:clamp(mid.x/9,-1,1)*.55,last:true});
-          strikeFrame(mid,'special',true);shake(.58);
+          if(judged){
+            cb.fx('judge-hit',{pan:clamp(mid.x/9,-1,1)*.55,last:true});
+            strikeFrame(mid,'special',true);
+          }
+          shake(judged?.58:.34);
           if(st.bulletTime)hitStop(.07);
-          explosion(mid,{scale:1.12,big:true,water:st.waterFx?1.25:0});
+          explosion(mid,{scale:judged?1.12:.88,big:true,water:st.waterFx?(judged?1.25:.82):0});
           boomRing(mid,{r:7,life:.82,color:0xffdf85,opacity:.79});
           if(st.flashes)lightSpears(mid,{n:17,len:6.2,color:0xffec96,life:.42,opacity:.76});
         }
-        const a=t-.36;
-        if(a<0)return;
-        skin.uniforms.age.value=a;
+        const a=t-split;
+        skin.uniforms.age.value=t;
         for(const f of lobes){
           const b=t-f.at;if(b<0)continue;
           if(!f.live){f.live=true;ignition(f.p,.83,false);if(st.waterFx)waterBlast(f.p,.39)}
-          const k=phaseRamp(b,0,.18)*(1-phaseRamp(b,.39,1.12));
+          const k=phaseRamp(b,0,.18)*(1-phaseRamp(b,.39,1.12))*(judged?1:.61);
           f.m.visible=k>.01;f.m.position.y=mid.y+b*1.62;f.m.rotation.y=2*b;
           f.m.scale.set(k*.89,k*(1.14+.38*Math.cos(f.at*49)),k*.89);
         }
+        if(a<0)return;
         for(const f of parts){
           const m=f.mesh;m.position.copy(f.point).addScaledVector(f.v,a);m.position.y-=4.95*a*a;
           m.visible=m.position.y>TOP-.14;m.rotation.set(f.spin.x*a,f.spin.y*a,f.spin.z*a);
@@ -14442,26 +14725,21 @@ function createThreeRenderer(THREE, host, cb) {
     markSunk(side,s);endCine();
   }
 
-  function sink(side, s, judged=false) {
+  function sink(side, s, judged=false,last=-1) {
     const o=shipObjs[side][s.id];
-    if(o&&!disposed&&judged&&cb.settings().cinemaFx&&!cb.reducedMotion()){
-      o.root.visible=true;o.sunk=true;
-      return judgmentBreak(side,s,o);
+    if(o&&!disposed){
+      o.ship=s;
+      if(!judged&&side==='enemy')refreshHullDamage(side,o,last);
+      if(cb.settings().cinemaFx&&!cb.reducedMotion()){
+        o.root.visible=true;o.sunk=true;
+        return ruptureHull(side,s,o,judged,last);
+      }
     }
     const d=deferred();
     if (!o || disposed) { d.resolve(); return d.p; }
     o.root.visible = true; o.sunk = true;
     const wp = o.root.getWorldPosition(new V3()); wp.y = TOP + 0.35;
-    // The first burst marks the hit. The second runs along the sinking deck.
-    if(cb.settings().cinemaFx&&!cb.reducedMotion()){
-      let clock=0;
-      addAnim({update(dt){
-        if((clock+=dt)<.26)return false;
-        explosion(wp,{scale:1.18,big:true,water:.72});
-        ring(new V3(wp.x,TOP+.05,wp.z),{color:0xffd090,r1:7.2,life:1.35,opacity:.48});
-        return true;
-      }});
-    }else waterBlast(wp,.76,.16);
+    waterBlast(wp,.76,.16);
     if(cb.settings().waterFx)ring(new V3(wp.x,TOP+.04,wp.z),{color:0x9ce8ff,r1:2.5,life:1.06,opacity:.38});
     const roll = Math.random() < 0.5 ? -1 : 1, pitch = Math.random() < 0.5 ? -1 : 1, dur = 3.0; let t = 0;
     for (const f of fires) if (f.side === side && f.g.position.y > TOP + 0.2 && shipCells(s.r, s.c, s.len, s.horiz).some(([r, c]) => r === f.r && c === f.c)) f.ty = TOP + 0.08;
@@ -15306,8 +15584,8 @@ function createThreeRenderer(THREE, host, cb) {
     drawU.value.set(0,0,0,0);riftU.value.set(0,0,0,0);landRoot.visible=true;if(beacon)beacon.visible=true;
     wide=null;terminalCam=false;clearImpact();
   }
-  function inspect(i){
-    if(displayHull){scene.remove(displayHull);displayHull=null}
+  function inspect(i,preserve=false,trial=false){
+    if(displayHull){scene.remove(displayHull);disposeObject(displayHull);displayHull=null}
     for(const b of Object.values(boards))if(b)b.group.visible=i<0;
     slipU.value=i<0?0:1;
     const close=i>=0,sw=close?3.2:24,sh=close?3.2:23;
@@ -15317,8 +15595,14 @@ function createThreeRenderer(THREE, host, cb) {
     if(i<0){camApi.preset('overview',true);return}
     const f=FLEET[i];
     displayHull=buildShipModel(f.id,f.len,'player');
+    if(reviewHits)breachModel(displayHull,f.id,f.len,previewSections(f.len,reviewHits));
     displayHull.position.y=-waterPlane.constant;
     scene.add(displayHull);
+    if(trial){
+      const n=displayHull.userData.breaches.at(-1);
+      tearPlates(new V3(((f.len-1)/2-n)*.956,displayHull.position.y+.078,0),displayHull);
+    }
+    if(preserve)return;
     cam.moved=true;
     cam.t.set(0,f.id==='submarine'?.002:.102,0);cam.g.t.copy(cam.t);
     cam.th=cam.g.th=.46;cam.ph=cam.g.ph=1.295;
@@ -15337,7 +15621,8 @@ function createThreeRenderer(THREE, host, cb) {
       // Readings first: mark() hides any reading on a cell that was fired into.
       if (bd.recon) for (let i = 0; i < 100; i++) { if (!bd.recon[i] || bd.shots[i]) continue; const [r, c] = rc(i); reconMark(side, r, c, bd.recon[i] === 2 ? 'contact' : 'clear'); }
       for (const s of bd.sweeps || []) sweepMark(side, s.axis, s.axis === 'col' ? s.c : s.r, s.count);
-      for (let i = 0; i < 100; i++) { const v = bd.shots[i]; if (!v || (S.pending && S.pending.side === side && S.pending.i === i)) continue; const [r, c] = rc(i); mark(side, r, c, v === 2 ? 'hit' : 'miss'); }
+      for (let i = 0; i < 100; i++) { const v = bd.shots[i]; if (!v || (S.pending && S.pending.side === side && S.pending.i === i)) continue; const [r, c] = rc(i); mark(side, r, c, v === 2 ? 'hit' : 'miss',false); }
+      if(side==='player')for(const o of Object.values(shipObjs.player))refreshHullDamage(side,o);
       for (const s of bd.ships) if (s.sunk && !(S.pending && S.pending.sunkId === s.id)) sinkInstant(side, s);
     }
     if (S.destroyed) ensureDestroyed(S.destroyed);
@@ -15365,6 +15650,9 @@ function createThreeRenderer(THREE, host, cb) {
       const bob = !o.sunk && ST.bob;
       o.model.position.y = bob ? Math.sin(t * 1.2 + o.phase) * 0.012 : 0; o.model.rotation.x = bob ? Math.sin(t * 0.9 + o.phase) * 0.014 : 0;
       if (!o.sunk) for (const s of o.model.userData.spins) s.rotation.y += dt * 2.2;
+    }
+    if(sonarGroup.visible){
+      tracer.visible=!cb.reducedMotion();tracer.position.x=4.94*Math.sin(t*2.05);
     }
     if (reticle.visible) { reticle.userData.ring.rotation.y += dt * 1.6; const s = 1 + Math.sin(t * 6) * 0.05; reticle.userData.ring.scale.set(s, 1, s); }
     /* The battery breathing. Slow — it is a standing watch, not an alarm —
@@ -15711,7 +15999,7 @@ function createCanvasRenderer(host, cb) {
      the pointer, the readings left on the water, the towed array's run,
      and the canister. Nothing here knows what a mod is either.
      -------------------------------------------------------------------- */
-  function aim(side, cells, hot) { aimed = cells && cells.length ? { side, cells, hot } : null; }
+  function aim(side, cells, hot, axis=null) { aimed = cells && cells.length ? { side, cells, hot, axis } : null; }
   function clearAim() { aimed = null; }
   function reconMark(side, r, c, kind) {
     const B = bs[side]; if (!B || B.destroyed) return;
@@ -15727,8 +16015,18 @@ function createCanvasRenderer(host, cb) {
   function unmark(side, r, c) { const B = bs[side]; if (B) B.marks.delete(idx(r, c)); }
   /** A hull moved, so every reading on that board is a guess. */
   function clearRecon(side) { const B = bs[side]; if (!B) return; B.recon.clear(); B.sweeps.clear(); }
+  const scanArt=sonarArt();
   function drawAim2() {
     if (!aimed) return;
+    if(aimed.axis){
+      const [r,c]=rc(aimed.cells[0]),col=aimed.axis==='col',p=cellC(aimed.side,col?4.5:r,col?c:4.5);
+      ctx.save();ctx.translate(p.x,p.y);if(col)ctx.rotate(Math.PI/2);
+      ctx.drawImage(scanArt,-5,-.5,10,1);
+      if(!cb.reducedMotion()){
+        ctx.fillStyle='#fff';ctx.fillRect(4.94*Math.sin(time*2.05)-.04,-.48,.08,.96);
+      }
+      ctx.restore();return;
+    }
     for (const i of aimed.cells) {
       const [r, c] = rc(i), p = cellC(aimed.side, r, c), warm = i === aimed.hot;
       ctx.fillStyle = warm ? 'rgba(255,179,64,0.26)' : 'rgba(127,216,255,0.17)';
@@ -16114,7 +16412,7 @@ function createCanvasRenderer(host, cb) {
       ctx.restore();
     });
   }
-  function breakChart(side,s,e,c){
+  function breakChart(side,s,e,c,judged){
     const pts=shipCells(s.r,s.c,s.len,s.horiz).map(([r,col])=>cellC(side,r,col));
     const pieces=Array.from({length:pts.length*6},(_,i)=>({p:pts[i%pts.length],a:2.4*i,v:rnd(1.3,4)}));
     let fired=false;
@@ -16122,8 +16420,10 @@ function createCanvasRenderer(host, cb) {
     anims.push({age:0,update(dt){
       if((this.age+=dt)<.32)return false;
       fired=true;e.visible=false;
-      cb.fx('judge-hit',{last:true,pan:clamp(c.x/9,-1,1)*.55});
-      cb.fx('impact',{kind:'special',solar:true,...w2s(c.x,c.y)});
+      if(judged){
+        cb.fx('judge-hit',{last:true,pan:clamp(c.x/9,-1,1)*.55});
+        cb.fx('impact',{kind:'special',solar:true,...w2s(c.x,c.y)});
+      }
       for(const p of pts)explode(p,false,.84,.85);
       ring(c,[255,207,96],6,.91);shake(8);return true;
     }});
@@ -16563,6 +16863,18 @@ function createCanvasRenderer(host, cb) {
     const L = s.len * 0.92, [Wd, bow] = SPEC[s.id], cx = (s.horiz ? s.c + (s.len - 1) / 2 : s.c) - 4.5 + O[side].x, cy = (s.horiz ? s.r : s.r + (s.len - 1) / 2) - 4.5 + O[side].y;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.horiz ? Math.PI : -Math.PI / 2); ctx.globalAlpha = alpha;
     if (sinkK) { ctx.rotate(sinkK * 0.12); ctx.scale(1 - 0.12 * sinkK, 1 - 0.4 * sinkK); }
+    if(!ghostCol&&!sinkK){
+      const damage=shipCells(s.r,s.c,s.len,s.horiz).map(([r,c],i)=>bs[side].marks.get(idx(r,c))?.type==='hit'?i:-1).filter(i=>i>=0);
+      if(damage.length&&damage.length<s.len){
+        ctx.beginPath();ctx.rect(-L,-1,L*2,2);
+        for(const h of damage){
+          const x=(s.len-1)/2-h;
+          ctx.moveTo(x-.14,-.65);ctx.lineTo(x-.21,.07);ctx.lineTo(x-.12,.65);
+          ctx.lineTo(x+.15,.65);ctx.lineTo(x+.2,-.07);ctx.lineTo(x+.12,-.65);ctx.closePath();
+        }
+        ctx.clip('evenodd');
+      }
+    }
     if(side==='player' && cb.settings().fleetStyle!=='classic'){
       ctx.globalAlpha*=dim;flatFleet(ctx,L,s.id,cb.settings().fleetStyle,ghostCol);ctx.restore();return;
     }
@@ -16618,7 +16930,7 @@ function createCanvasRenderer(host, cb) {
     for (const [i, m] of B.marks) if (m.type !== 'hit') drawMiss(side, i);
     const shipsArr = Object.values(B.ships), sunkCells = new Set();
     for (const e of shipsArr) if (e.wreck) for (const [r, c] of shipCells(e.s.r, e.s.c, e.s.len, e.s.horiz)) sunkCells.add(idx(r, c));
-    for (const e of shipsArr) if (e.visible) drawShip(side, e.s, { dim: e.wreck ? 0.3 : 1 - (e.sinkK || 0) * 0.6, alpha: e.wreck ? 0.5 : 1, sinkK: e.wreck ? 1 : (e.sinkK || 0) });
+    for (const e of shipsArr) if (e.visible&&(!e.wreck||!cb.settings().cinemaFx||cb.reducedMotion())) drawShip(side, e.s, { dim: e.wreck ? 0.3 : 1 - (e.sinkK || 0) * 0.6, alpha: e.wreck ? 0.5 : 1, sinkK: e.wreck ? 1 : (e.sinkK || 0) });
     for (const [i, m] of B.marks) if (m.type === 'hit' && !sunkCells.has(i)) drawHit(side, i, m);
     for (const e of shipsArr) if (e.wreck) drawSunk(side, e.s);
   }
@@ -16644,7 +16956,12 @@ function createCanvasRenderer(host, cb) {
   }
   function drawHit(side, i, m) {
     const [r, c] = rc(i), p = cellC(side, r, c);
-    ctx.fillStyle = 'rgba(90,12,6,0.55)'; ctx.fillRect(p.x - 0.47, p.y - 0.47, 0.94, 0.94);
+    ctx.fillStyle = 'rgba(90,12,6,0.35)'; ctx.fillRect(p.x - 0.47, p.y - 0.47, 0.94, 0.94);
+    for(let j=0;j<8;j++){
+      const a=i+j*2.4;
+      ctx.save();ctx.translate(p.x+.22*Math.cos(a),p.y+.23*Math.sin(a));ctx.rotate(a*.7);
+      ctx.fillStyle=j%3?'#231f27':'#9b5431';ctx.fillRect(-.105,-.064,.21,.128);ctx.restore();
+    }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const n = Math.sin(time * 13 + i) * 0.5 + Math.sin(time * 23.7 + i * 2) * 0.5;
     for (const [col, rr2, a] of [[[255, 74, 16], 0.42, 0.55], [[255, 154, 42], 0.28, 0.75], [[255, 241, 200], 0.13, 0.95]]) {
@@ -16726,7 +17043,7 @@ function createCanvasRenderer(host, cb) {
       // Readings first: mark() drops any reading on a cell that was fired into.
       if (bd.recon) for (let i = 0; i < 100; i++) { if (!bd.recon[i] || bd.shots[i]) continue; const [r, c] = rc(i); reconMark(side, r, c, bd.recon[i] === 2 ? 'contact' : 'clear'); }
       for (const s of bd.sweeps || []) sweepMark(side, s.axis, s.axis === 'col' ? s.c : s.r, s.count);
-      for (let i = 0; i < 100; i++) { const v = bd.shots[i]; if (!v || (S.pending && S.pending.side === side && S.pending.i === i)) continue; const [r, c] = rc(i); mark(side, r, c, v === 2 ? 'hit' : 'miss'); }
+      for (let i = 0; i < 100; i++) { const v = bd.shots[i]; if (!v || (S.pending && S.pending.side === side && S.pending.i === i)) continue; const [r, c] = rc(i); mark(side, r, c, v === 2 ? 'hit' : 'miss',false); }
       for (const s of bd.ships) if (s.sunk && !(S.pending && S.pending.sunkId === s.id)) { const e = bs[side].ships[s.id]; if (e) Object.assign(e, { visible: true, wreck: true }); }
     }
     if(S.destroyed){
@@ -16739,7 +17056,19 @@ function createCanvasRenderer(host, cb) {
   function setupEnemy(board) { bs.enemy.ships = {}; for (const s of board.ships) bs.enemy.ships[s.id] = { s, visible: false }; }
   /** PvP: entries hold a live reference to the ship record, so repositioning is implicit. */
   function placeEnemyShip(s) { const e = bs.enemy.ships[s.id]; if (e) e.s = s; }
-  function mark(side, r, c, type) { const B = bs[side]; const i = idx(r, c); if (!B.marks.has(i)) B.marks.set(i, { type }); B.recon.delete(i); }
+  function mark(side, r, c, type, live=true) { const B = bs[side]; const i = idx(r, c); if (!B.marks.has(i)) B.marks.set(i, { type }); B.recon.delete(i);
+    if(live&&type==='hit'&&cb.settings().cinemaFx&&!cb.reducedMotion()){
+      const p=cellC(side,r,c);
+      chartCue(1.05,t=>{
+        for(let n=0;n<11;n++){
+          const a=n*2.4+i,v=.7+n%5*.32;
+          ctx.save();ctx.translate(p.x+t*v*Math.cos(a),p.y+t*v*Math.sin(a)-2*t*(1-t));
+          ctx.rotate(a+7*t);ctx.scale(1-t*t,1-t*t);
+          ctx.fillStyle=n%3?'#435468':'#ffbc5c';ctx.fillRect(-.1,-.04,.2,.08);ctx.restore();
+        }
+      });
+    }
+  }
   function revealShips(side, board) { if (bs[side].destroyed) return; for (const s of board.ships) { const e = bs[side].ships[s.id]; if (e && s.placed && !s.sunk) { e.s = s; e.visible = true; } } }
   function ensureDestroyed(side) { const B = bs[side]; B.destroyed = true; B.gone = true; B.fade = 0; }
   function launchPoint(target) {
@@ -16784,13 +17113,13 @@ function createCanvasRenderer(host, cb) {
   function startCine(fn) { cine = { on: true, fn, z: cine ? cine.z : 0, goal: null }; }
   function endCine() { if (cine) cine.on = false; }
   function hitStop(s) { hitStopT = Math.max(hitStopT, s * (cb.reducedMotion() ? 0.4 : 1)); }
-  function sink(side, s, judged=false) {
+  function sink(side, s, judged=false,last=-1) {
     const e = bs[side].ships[s.id];if(!e||disposed)return Promise.resolve();
     e.visible = true; e.sinkK = 0;
     const c = cellC(side, s.horiz ? s.r : s.r + (s.len - 1) / 2, s.horiz ? s.c + (s.len - 1) / 2 : s.c);
-    if(judged&&cb.settings().cinemaFx&&!cb.reducedMotion())return breakChart(side,s,e,c);
+    if(cb.settings().cinemaFx&&!cb.reducedMotion())return breakChart(side,s,e,c,judged);
     const d=deferred();
-    if(cb.settings().cinemaFx&&!cb.reducedMotion())explode(c,true,.92,1.1);
+
     if(cb.settings().waterFx)ring(c,[166,225,255],2.5,.98,0,false);
     let t = 0;
     anims.push({

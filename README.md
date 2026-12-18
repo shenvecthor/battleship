@@ -58,7 +58,7 @@ Works fully offline. Pick an enemy doctrine, or leave it classified:
 - Refreshing rejoins the match. If your opponent drops, you can wait for them or **Claim Victory** after a grace period.
 - Instant rematch in the same room.
 
-Online play needs an internet connection and uses Firebase Realtime Database. Both players should be on the same release. Start a new room after upgrading.
+Online play needs an internet connection and uses Firebase Realtime Database. Both players should be on the same release. Before upgrading a live deployment, read `FIREBASE-REVIEW.md` and publish the matching `firebase-rules.json` in **Realtime Database → Rules**. Start a new room after upgrading.
 
 ## Theatres
 
@@ -80,7 +80,7 @@ Turn on the optional mods in Battle Setup. Each commander may spend up to six pe
 | ✶ **Act of God** | 1 | One opening guess before any shot has been fired. A golden gate opens over the target and strikes every section of the ship in turn, then a deck-wide blast tears the hull apart. A miss still spends the attempt |
 | ☢ **Recon Nuke** | 1 | Live strike on one cell, and reveals whether the eight cells around it hold contact or open water |
 | ☰ **Rolling Thunder** | 1 | Mark five sectors. One falls each turn in place of your normal shot. Doesn't count against your six |
-| ◉ **Sonar Sweep** | 2 | Counts how many hull cells sit in one row or column, without revealing positions. Costs your turn |
+| ◉ **Sonar Sweep** | 2 | Counts how many hull cells sit in one row or column, without revealing positions. Costs your turn. Arm it and hover over enemy waters to see the lit strip of ten cells; press **R** to swap row/column without moving the pointer |
 | ◈ **Aegis Interceptor** | 1 | Shields one of your ships from the next ordinary missile that would hit it. The round is cut apart in midair and the targeted square stays open for another shot |
 | ⌾ **Decoy Buoy** | 1 | A fake hit on an empty cell of your grid, revealed after the enemy's next shot. Free action |
 | ✚ **Damage Control** | 1 | Repairs one hit on a ship that's still afloat. Your opponent is told which cell. Free action |
@@ -109,6 +109,12 @@ The moon button changes the lighting. The Field Manual and the Mods briefing in 
 - **Terminal replay:** after a terminal strike, either player can choose **Replay Terminal Payload** on the Victory or Defeat screen, as often as they like. Orbit, pan or zoom while it plays. It runs locally and never changes scores. Only a terminal strike unlocks this replay, and it clears when you leave, reload or start another match.
 
 The terminal payload needs **Cinematic explosions** turned on. **Reduced motion** keeps the shorter finish.
+
+## Fleet Review and battle damage
+
+In **Fleet Review**, cycle ship designs — Admiralty, Wraith, Regent and Red Comet — with the upper arrows or Up/Down. Your pick carries into battle and is saved. Use the lower arrows or Left/Right to change which ship class you're inspecting. **Test hit** damages one more section so you can preview the battle-damage model; **Restore hull** resets it.
+
+In battle, a hit tears away plating and exposes the frame, and the ship lists as sections fail. **Damage Control** repairs the selected square. Enemy hits show debris without revealing the ship's heading or undamaged sections. With cinematic explosions on, the final hit on a ship splits its hull; reduced motion uses a quieter sinking sequence. The last ship in a match still triggers the terminal payload.
 
 ## Settings at a glance
 
@@ -153,6 +159,9 @@ mods/
   act-of-god.js  aegis.js  damage-control.js  decoy-buoy.js
   recon-nuke.js  rolling-thunder.js  scuttle.js  sonar-sweep.js
 rebuild.py            Refreshes the embedded module copies inside index.html
+firebase-rules.json   Realtime Database security rules for online play
+FIREBASE-REVIEW.md    Notes on the rules: what they enforce, rollout steps and known limits
+test_firebase.py      Local rule tests, run against a Realtime Database emulator
 ```
 
 ### Editing theatres and mods
